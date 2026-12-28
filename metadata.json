@@ -1,0 +1,6 @@
+{
+  "name": "Arch-Goat Demon Showcase",
+  "description": "Interactive 3D Three.js boss showcase featuring procedural PBR textures, watertight lofted anatomy, combat combos, hellfire roar, and Domain Expansion.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
