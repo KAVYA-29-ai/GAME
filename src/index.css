@@ -95,3 +95,212 @@
 .animate-ko-slam {
   animation: ko-slam 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+.font-arcade {
+  font-family: 'Barlow Condensed', system-ui, -apple-system, sans-serif;
+}
+
+@keyframes screen-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-screen-enter {
+  animation: screen-enter 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes card-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(22px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-card-rise {
+  animation: card-rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes portrait-slam-left {
+  0% {
+    opacity: 0;
+    transform: translateX(-36px) scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.animate-portrait-left {
+  animation: portrait-slam-left 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes portrait-slam-right {
+  0% {
+    opacity: 0;
+    transform: translateX(36px) scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.animate-portrait-right {
+  animation: portrait-slam-right 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes nameplate-in {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-nameplate {
+  animation: nameplate-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes hero-drift {
+  0%, 100% {
+    transform: scale(1.04) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.1) translate3d(-1.2%, -0.8%, 0);
+  }
+}
+
+.animate-hero-drift {
+  animation: hero-drift 20s ease-in-out infinite;
+}
+
+@keyframes ember-rise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.8);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(var(--drift-x, 24px), -110vh, 0) scale(0.25);
+    opacity: 0;
+  }
+}
+
+.animate-ember-rise {
+  animation: ember-rise var(--dur, 9s) linear var(--delay, 0s) infinite;
+}
+
+@keyframes title-sheen {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-22deg);
+  }
+}
+
+.group:hover .hover-sheen {
+  animation: title-sheen 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes scanline-scroll {
+  0% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(48px);
+  }
+}
+
+.animate-scanline {
+  animation: scanline-scroll 6s linear infinite;
+}
+
+@keyframes round-slam {
+  0% {
+    transform: scale(2.1) skewX(-8deg);
+    opacity: 0;
+    letter-spacing: 0.42em;
+  }
+  28% {
+    transform: scale(0.96) skewX(-8deg);
+    opacity: 1;
+    letter-spacing: 0.14em;
+  }
+  75% {
+    transform: scale(1.02) skewX(-8deg);
+    opacity: 1;
+    letter-spacing: 0.16em;
+  }
+  100% {
+    transform: scale(1.12) skewX(-8deg);
+    opacity: 0;
+    letter-spacing: 0.24em;
+  }
+}
+
+.animate-round-slam {
+  animation: round-slam 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes guard-pulse {
+  0%, 100% { box-shadow: 0 0 12px rgba(125, 211, 252, 0.45); }
+  50% { box-shadow: 0 0 26px rgba(125, 211, 252, 0.9); }
+}
+
+.animate-guard-pulse {
+  animation: guard-pulse 0.7s ease-in-out infinite;
+}
+
+.hud-chamfer {
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+
+.hud-bar-left {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+}
+
+.hud-bar-right {
+  clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.hud-btn-skew {
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-screen-enter,
+  .animate-card-rise,
+  .animate-portrait-left,
+  .animate-portrait-right,
+  .animate-nameplate,
+  .animate-hero-drift,
+  .animate-ember-rise,
+  .animate-scanline,
+  .animate-round-slam,
+  .animate-guard-pulse,
+  .group:hover .hover-sheen {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+

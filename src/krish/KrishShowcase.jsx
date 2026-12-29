@@ -242,9 +242,9 @@ export default function KrishShowcase() {
     const labels = {
       idle: 'Idle',
       slash: 'Dragon Slash [Space]',
-      spike: 'Dragon Spike [Q]',
+      spike: 'Dragon Spike [E]',
       claw: 'Dragon Claw [F]',
-      breath: 'Rage Breath [E] (Target Lock)'
+      breath: 'Rage Breath [L] (Target Lock)'
     };
 
     const resetRigSprings = () => {
@@ -350,9 +350,9 @@ export default function KrishShowcase() {
       keys[k] = true;
       if (e.repeat) return;
       if (k === ' ') { e.preventDefault(); triggerAttack('slash'); }
-      else if (k === 'q' || k === '2') triggerAttack('spike');
+      else if (k === 'e' || k === '2') triggerAttack('spike');
       else if (k === 'f') triggerAttack('claw');
-      else if (k === 'e') triggerAttack('breath');
+      else if (k === 'l') triggerAttack('breath');
     };
     const onKeyUp = (e) => { keys[e.key.toLowerCase()] = false; };
     const onResize = () => {
@@ -954,7 +954,7 @@ export default function KrishShowcase() {
           Krish — Heart of Dragon
         </div>
         <div className="text-[10px] text-amber-100/75 mt-0.5">
-          {combatLabel} · {moveState} · 699 HP · WASD Move · [Space] Slash · [Q] Spike · [F] Claw · [E] Rage Breath
+          {combatLabel} · {moveState} · 699 HP · WASD Move · [Space] Slash · [E] Spike · [F] Claw · [L] Rage Breath
         </div>
       </div>
       <div className="fixed bottom-4 left-1/2 -translate-x-1/2 flex flex-wrap items-center justify-center gap-2 px-3 py-2 rounded-2xl bg-[#140e0a]/92 border border-amber-500/30 shadow-2xl">
@@ -970,7 +970,7 @@ export default function KrishShowcase() {
           onClick={() => controlsRef.current.triggerAttack('spike')}
           className="px-3 py-1.5 rounded-xl text-[11px] font-bold uppercase bg-yellow-500/20 hover:bg-yellow-500/35 border border-yellow-400/50 text-yellow-200 transition"
         >
-          Spike [Q]
+          Spike [E]
         </button>
         <button
           type="button"
@@ -984,7 +984,7 @@ export default function KrishShowcase() {
           onClick={() => controlsRef.current.triggerAttack('breath')}
           className="px-3.5 py-1.5 rounded-xl text-[11px] font-bold uppercase bg-gradient-to-r from-amber-500 to-orange-600 border border-amber-300 text-stone-950 transition"
         >
-          Rage Breath [E]
+          Rage Breath [L]
         </button>
         <button
           type="button"

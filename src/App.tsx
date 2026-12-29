@@ -1,8 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
-import FightArena, { FighterSide, getFighterMaxHp, getFighterName } from './arena/FightArena';
+import { ArrowLeft } from 'lucide-react';
+import FightArena, { FighterSide } from './arena/FightArena';
+import FightSelectScreen from './components/FightSelectScreen';
+import MainMenu from './components/MainMenu';
+import { CategorySelectScreen, CharacterCardGridScreen } from './components/ViewBrowser';
+import {
+  detectDefaultGraphicsQuality,
+  type GraphicsQuality,
+  saveGraphicsQuality
+} from './data/graphicsQuality';
+import { getFighterProfile, type RosterCategory } from './data/roster';
 import ArchGoatDemon from './demon/ArchGoatDemon';
+import DwzShowcase from './dwz/DwzShowcase';
 import KrishShowcase from './krish/KrishShowcase';
 import MahoragaShowcase from './mahoraga/MahoragaShowcase';
+import OceanShowcase from './ocean/OceanShowcase';
+import YujiShowcase from './yuji/YujiShowcase';
+import KartikShowcase from './kartik/KartikShowcase';
 import {
   CameraPreset,
   initSeraphimScene,
@@ -12,7 +26,13 @@ import {
   SeraphimVariant
 } from './seraphim/SeraphimScene';
 
-type Mode = 'angel' | 'darkAngel' | 'demon' | 'mahoraga' | 'krish' | 'arena';
+type AppScreen =
+  | 'menu'
+  | 'fight-select'
+  | 'fight'
+  | 'view-categories'
+  | 'view-characters'
+  | 'view-model';
 
 const INITIAL_JUDGMENT: JudgmentUiState = {
   active: false,
@@ -22,50 +42,6 @@ const INITIAL_JUDGMENT: JudgmentUiState = {
   flashOpacity: 0,
   cooldownRemaining: 0
 };
-
-const FIGHTER_OPTIONS: Array<{
-  id: FighterSide;
-  label: string;
-  subtitle: string;
-  accent: string;
-  selectedClass: string;
-}> = [
-  {
-    id: 'angel',
-    label: 'Seraphim',
-    subtitle: `${getFighterMaxHp('angel')} HP • Golden Judgment`,
-    accent: 'text-amber-200',
-    selectedClass: 'bg-amber-400/22 border-amber-300/75 text-amber-100'
-  },
-  {
-    id: 'darkAngel',
-    label: 'Dark Seraphim',
-    subtitle: `${getFighterMaxHp('darkAngel')} HP • Abyssal Judgment`,
-    accent: 'text-rose-300',
-    selectedClass: 'bg-rose-500/25 border-rose-400/80 text-rose-100'
-  },
-  {
-    id: 'demon',
-    label: 'Arch-Goat',
-    subtitle: `${getFighterMaxHp('demon')} HP • Malevolent Domain`,
-    accent: 'text-red-300',
-    selectedClass: 'bg-red-600/25 border-red-400/80 text-red-100'
-  },
-  {
-    id: 'mahoraga',
-    label: 'Mahoraga',
-    subtitle: `${getFighterMaxHp('mahoraga')} HP • Wheel of Severance`,
-    accent: 'text-cyan-200',
-    selectedClass: 'bg-cyan-500/25 border-cyan-300/80 text-cyan-100'
-  },
-  {
-    id: 'krish',
-    label: 'Krish',
-    subtitle: `${getFighterMaxHp('krish')} HP • Heart of Dragon`,
-    accent: 'text-amber-300',
-    selectedClass: 'bg-amber-500/25 border-amber-300/80 text-amber-100'
-  }
-];
 
 function SeraphimView({ variant }: { variant: SeraphimVariant }) {
   const isDark = variant === 'dark';
@@ -347,173 +323,112 @@ function SeraphimView({ variant }: { variant: SeraphimVariant }) {
 }
 
 export default function App() {
-  const [mode, setMode] = useState<Mode>('angel');
-  const [playerSide, setPlayerSide] = useState<FighterSide>('angel');
-  const [cpuSide, setCpuSide] = useState<FighterSide>('demon');
-  const [setupOpen, setSetupOpen] = useState(false);
+  const [screen, setScreen] = useState<AppScreen>('menu');
+  const [playerSide, setPlayerSide] = useState<FighterSide>('krish');
+  const [cpuSide, setCpuSide] = useState<FighterSide>('mahoraga');
+  const [selectedCategory, setSelectedCategory] = useState<RosterCategory>('gods-demons');
+  const [viewedFighter, setViewedFighter] = useState<FighterSide>('angel');
+  const [graphicsQuality, setGraphicsQuality] = useState<GraphicsQuality>(() =>
+    detectDefaultGraphicsQuality()
+  );
 
-  const openArena = () => {
-    setSetupOpen(false);
-    setMode('arena');
+  const handleChangeGraphicsQuality = (quality: GraphicsQuality) => {
+    setGraphicsQuality(quality);
+    saveGraphicsQuality(quality);
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (screen === 'view-model') setScreen('view-characters');
+      else if (screen === 'view-characters') setScreen('view-categories');
+      else if (screen === 'view-categories') setScreen('menu');
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [screen]);
+
+  const handleOpenCharacterView = (id: FighterSide) => {
+    const profile = getFighterProfile(id);
+    setSelectedCategory(profile.category);
+    setViewedFighter(id);
+    setScreen('view-model');
   };
 
   return (
-    <div className="relative w-full h-screen overflow-hidden bg-[#0b050a]">
-      {mode === 'angel' && <SeraphimView key="angel" variant="light" />}
-      {mode === 'darkAngel' && <SeraphimView key="darkAngel" variant="dark" />}
-      {mode === 'demon' && <ArchGoatDemon />}
-      {mode === 'mahoraga' && <MahoragaShowcase />}
-      {mode === 'krish' && <KrishShowcase />}
-      {mode === 'arena' && (
-        <FightArena
-          key={`${playerSide}-${cpuSide}`}
-          playerSide={playerSide}
-          cpuSide={cpuSide}
-          onBackToMenu={() => setMode('angel')}
-          onOpenSetup={() => setSetupOpen(true)}
+    <div className="relative w-full h-screen overflow-hidden bg-[#070508]">
+      {screen === 'menu' && (
+        <MainMenu
+          onPlay={() => setScreen('fight-select')}
+          onView={() => setScreen('view-categories')}
+          graphicsQuality={graphicsQuality}
+          onChangeGraphicsQuality={handleChangeGraphicsQuality}
         />
       )}
 
-      {/* Top-Right Character & Arena Switcher (hidden inside active arena to keep HP HUD clean) */}
-      {mode !== 'arena' && (
-        <div className="fixed top-4 right-4 z-50 flex items-center gap-1 p-1 rounded-xl bg-stone-950/88 border border-white/20 shadow-2xl">
-          <button
-            onClick={() => setMode('angel')}
-            className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold tracking-wider uppercase transition ${
-              mode === 'angel'
-                ? 'bg-amber-400/30 text-amber-200 border border-amber-300/65'
-                : 'text-stone-300 hover:text-amber-100 border border-transparent'
-            }`}
-          >
-            Angel
-          </button>
-          <button
-            onClick={() => setMode('darkAngel')}
-            className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold tracking-wider uppercase transition ${
-              mode === 'darkAngel'
-                ? 'bg-rose-600/35 text-rose-200 border border-rose-400/70'
-                : 'text-stone-300 hover:text-rose-200 border border-transparent'
-            }`}
-          >
-            Dark
-          </button>
-          <button
-            onClick={() => setMode('demon')}
-            className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold tracking-wider uppercase transition ${
-              mode === 'demon'
-                ? 'bg-red-600/40 text-red-200 border border-red-400/70'
-                : 'text-stone-300 hover:text-red-200 border border-transparent'
-            }`}
-          >
-            Demon
-          </button>
-          <button
-            onClick={() => setMode('mahoraga')}
-            className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold tracking-wider uppercase transition ${
-              mode === 'mahoraga'
-                ? 'bg-cyan-500/30 text-cyan-200 border border-cyan-300/65'
-                : 'text-stone-300 hover:text-cyan-100 border border-transparent'
-            }`}
-          >
-            Mahoraga
-          </button>
-          <button
-            onClick={() => setMode('krish')}
-            className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold tracking-wider uppercase transition ${
-              mode === 'krish'
-                ? 'bg-amber-500/30 text-amber-200 border border-amber-300/65'
-                : 'text-stone-300 hover:text-amber-100 border border-transparent'
-            }`}
-          >
-            Krish
-          </button>
-          <button
-            onClick={() => setSetupOpen(true)}
-            className="px-2.5 sm:px-3 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold tracking-wider uppercase bg-gradient-to-r from-amber-600/80 to-red-700/80 hover:from-amber-500 hover:to-red-600 text-white border border-amber-200/45 transition"
-          >
-            Fight
-          </button>
-        </div>
+      {screen === 'fight-select' && (
+        <FightSelectScreen
+          playerSide={playerSide}
+          cpuSide={cpuSide}
+          onSelectPlayer={setPlayerSide}
+          onSelectCpu={setCpuSide}
+          onStartFight={() => setScreen('fight')}
+          onBack={() => setScreen('menu')}
+        />
       )}
 
-      {/* Fighter Setup Modal (Solid surface, no backdrop-blur over WebGL) */}
-      {setupOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4">
-          <div className="w-full max-w-2xl rounded-2xl border border-amber-300/35 bg-stone-950/96 p-6 shadow-2xl">
-            <div className="text-center">
-              <div className="text-[10px] font-bold uppercase tracking-[0.28em] text-amber-300/85">
-                1v1 Arena
-              </div>
-              <h2 className="mt-1 font-cinzel-black text-2xl sm:text-3xl tracking-[0.14em] uppercase text-white">
-                Choose Fighters
-              </h2>
-            </div>
+      {screen === 'fight' && (
+        <FightArena
+          key={`${playerSide}-${cpuSide}-${graphicsQuality}`}
+          playerSide={playerSide}
+          cpuSide={cpuSide}
+          graphicsQuality={graphicsQuality}
+          onBackToMenu={() => setScreen('menu')}
+          onOpenSetup={() => setScreen('fight-select')}
+        />
+      )}
 
-            <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-stone-400 mb-2">
-                  Player (You)
-                </div>
-                <div className="flex flex-col gap-2">
-                  {FIGHTER_OPTIONS.map((opt) => (
-                    <button
-                      key={`p-${opt.id}`}
-                      onClick={() => setPlayerSide(opt.id)}
-                      className={`text-left px-3.5 py-2.5 rounded-xl border transition ${
-                        playerSide === opt.id
-                          ? opt.selectedClass
-                          : 'bg-white/5 border-white/10 text-stone-300 hover:bg-white/10'
-                      }`}
-                    >
-                      <div className="text-xs font-bold uppercase tracking-wider">{opt.label}</div>
-                      <div className="text-[10px] opacity-80 mt-0.5">{opt.subtitle}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
+      {screen === 'view-categories' && (
+        <CategorySelectScreen
+          onSelectCategory={(cat) => {
+            setSelectedCategory(cat);
+            setScreen('view-characters');
+          }}
+          onBack={() => setScreen('menu')}
+        />
+      )}
 
-              <div>
-                <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-stone-400 mb-2">
-                  Opponent (CPU)
-                </div>
-                <div className="flex flex-col gap-2">
-                  {FIGHTER_OPTIONS.map((opt) => (
-                    <button
-                      key={`c-${opt.id}`}
-                      onClick={() => setCpuSide(opt.id)}
-                      className={`text-left px-3.5 py-2.5 rounded-xl border transition ${
-                        cpuSide === opt.id
-                          ? opt.selectedClass
-                          : 'bg-white/5 border-white/10 text-stone-300 hover:bg-white/10'
-                      }`}
-                    >
-                      <div className="text-xs font-bold uppercase tracking-wider">{opt.label}</div>
-                      <div className="text-[10px] opacity-80 mt-0.5">{opt.subtitle}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
+      {screen === 'view-characters' && (
+        <CharacterCardGridScreen
+          category={selectedCategory}
+          onSelectFighter={handleOpenCharacterView}
+          onBackToCategories={() => setScreen('view-categories')}
+          onBackToMenu={() => setScreen('menu')}
+        />
+      )}
 
-            <div className="mt-5 text-center text-[11px] text-stone-400">
-              {getFighterName(playerSide)} vs {getFighterName(cpuSide)} • WASD Move • Shift Run • Space / E / F / L Attacks
-            </div>
+      {screen === 'view-model' && (
+        <div className="relative w-full h-screen overflow-hidden animate-screen-enter">
+          {viewedFighter === 'angel' && <SeraphimView key="angel" variant="light" />}
+          {viewedFighter === 'darkAngel' && <SeraphimView key="darkAngel" variant="dark" />}
+          {viewedFighter === 'demon' && <ArchGoatDemon key="demon" />}
+          {viewedFighter === 'mahoraga' && <MahoragaShowcase key="mahoraga" />}
+          {viewedFighter === 'krish' && <KrishShowcase key="krish" />}
+          {viewedFighter === 'dwz' && <DwzShowcase key="dwz" />}
+          {viewedFighter === 'ocean' && <OceanShowcase key="ocean" />}
+          {viewedFighter === 'yuji' && <YujiShowcase key="yuji" />}
+          {viewedFighter === 'kartik' && (
+            <KartikShowcase key={`kartik-${graphicsQuality}`} graphicsQuality={graphicsQuality} />
+          )}
 
-            <div className="mt-5 flex items-center justify-center gap-3">
-              <button
-                onClick={() => setSetupOpen(false)}
-                className="px-4 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-600 text-xs font-bold uppercase tracking-wider text-stone-200 transition"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={openArena}
-                className="px-6 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-red-600 hover:from-amber-400 hover:to-red-500 border border-amber-200/70 text-xs font-bold uppercase tracking-[0.18em] text-white shadow-lg transition"
-              >
-                Enter Arena
-              </button>
-            </div>
-          </div>
+          {/* Single clean Back button (top-right, clear of every showcase's top-left title) */}
+          <button
+            onClick={() => setScreen('view-characters')}
+            className="fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-stone-950/90 hover:bg-stone-900 border border-amber-300/45 hover:border-amber-300 text-stone-100 hover:text-amber-200 font-arcade font-bold text-sm sm:text-base tracking-[0.14em] uppercase shadow-2xl whitespace-nowrap transition-all duration-150 cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            Back
+          </button>
         </div>
       )}
     </div>
