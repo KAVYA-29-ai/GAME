@@ -205,7 +205,7 @@ const MAHORAGA_BUTTONS: AttackButtonDef[] = [
     slot: 'adapt',
     keyHint: 'F',
     name: 'Wheel Adapt',
-    dmgText: '60 DMG',
+    dmgText: '50% HEAL',
     cooldown: 5.0,
     colorClass: 'from-amber-800 to-yellow-600 border-amber-200/70'
   },
@@ -372,7 +372,7 @@ const KARTIK_NORMAL_BUTTONS: AttackButtonDef[] = [
     slot: 'void',
     keyHint: 'E',
     name: 'VOID',
-    dmgText: '1× · ×1.5 DMG / 0.65 HP',
+    dmgText: '1× · ×1.5 DMG / 0.7 HP',
     cooldown: 0,
     colorClass: 'from-zinc-900 via-violet-900 to-purple-800 border-violet-300/80 text-white'
   },
@@ -388,7 +388,7 @@ const KARTIK_NORMAL_BUTTONS: AttackButtonDef[] = [
     slot: 'dome',
     keyHint: 'L',
     name: 'Supernova',
-    dmgText: '80 DMG',
+    dmgText: '100 DMG',
     cooldown: 6.5,
     colorClass: 'from-yellow-400 via-amber-500 to-orange-600 border-amber-100/90 text-stone-950'
   }
@@ -423,7 +423,7 @@ const KARTIK_VOID_BUTTONS: AttackButtonDef[] = [
     slot: 'dome',
     keyHint: 'L',
     name: 'Abyssal Eclipse',
-    dmgText: '120 DMG',
+    dmgText: '150 DMG',
     cooldown: 6.5,
     colorClass: 'from-purple-950 via-violet-600 to-indigo-400 border-violet-100/95 text-white'
   }
@@ -730,11 +730,12 @@ export default function FightArena({
     let leftAaaPresence: ReturnType<typeof aaaCharSystem.enhanceFighter> | null = null;
     let rightAaaPresence: ReturnType<typeof aaaCharSystem.enhanceFighter> | null = null;
 
-    // Shared combat state (curLeftMaxHp / curRightMaxHp can scale down for Kartik's VOID 0.65× rule!)
+    // Shared combat state (curLeftMaxHp / curRightMaxHp can scale down for Kartik's VOID 0.7× rule!)
     let curLeftMaxHp = leftMaxHp;
     let curRightMaxHp = rightMaxHp;
     let curLeftHp = leftMaxHp;
     let curRightHp = rightMaxHp;
+    const lastMahoragaDamageTaken: Record<'left' | 'right', number> = { left: 0, right: 0 };
     let leftVoidUsed = false;
     let rightVoidUsed = false;
     let leftSpiritVal = 100;
@@ -1023,6 +1024,29 @@ export default function FightArena({
       }, 1550);
     };
 
+    const restoreMahoragaAdaptation = (slot: 'left' | 'right', position: THREE.Vector3) => {
+      const damageTaken = lastMahoragaDamageTaken[slot];
+      lastMahoragaDamageTaken[slot] = 0;
+      const currentHp = slot === 'left' ? curLeftHp : curRightHp;
+      const maxHp = slot === 'left' ? curLeftMaxHp : curRightMaxHp;
+      const restoredHp = Math.min(Math.floor(damageTaken * 0.5), maxHp - currentHp);
+
+      if (slot === 'left') {
+        curLeftHp += restoredHp;
+        setLeftHp(curLeftHp);
+      } else {
+        curRightHp += restoredHp;
+        setRightHp(curRightHp);
+      }
+
+      if (restoredHp > 0) {
+        addStatusPopup(slot, `+${restoredHp}`, 'ADAPTATION', new THREE.Vector3(position.x, 3.45, position.z), 'heal');
+        setBattleLog(`${getFighterName('mahoraga')} adapted and restored ${restoredHp} HP from the last hit!`);
+      } else {
+        setBattleLog(`${getFighterName('mahoraga')} has no recent damage to adapt to!`);
+      }
+    };
+
     const applyDamage = (
       attackerSlot: 'left' | 'right',
       exactDamage: number,
@@ -1258,6 +1282,11 @@ export default function FightArena({
         }
       }
 
+      if (victim.side === 'mahoraga') {
+        const currentHp = targetSlot === 'left' ? curLeftHp : curRightHp;
+        lastMahoragaDamageTaken[targetSlot] = Math.min(finalDamage, currentHp);
+      }
+
       if (targetSlot === 'right') {
         curRightHp = Math.max(0, curRightHp - finalDamage);
         setRightHp(curRightHp);
@@ -1409,9 +1438,7 @@ export default function FightArena({
                 applyDamage(slotId, 80, 'Ground Slam', 9.0, true);
               }
             } else if (kind === 'adapt') {
-              if (Math.hypot(oPos.x - mPos.x, oPos.z - mPos.z) <= 6.6) {
-                applyDamage(slotId, 60, 'Wheel Adapt', 7.0, true);
-              }
+              restoreMahoragaAdaptation(slotId, mPos);
             } else if (kind === 'severanceSword') {
               spawnSukunaSlash(oPos, (index ?? 0) % 2 === 0 ? 0x7ef2ff : 0xffd257);
               applyDamage(slotId, 10, 'Phantom Blade', 1.5, true, true);
@@ -1847,8 +1874,8 @@ export default function FightArena({
             if (slotId === 'left') {
               if (leftVoidUsed) return;
               leftVoidUsed = true;
-              const newMax = Math.max(1, Math.round(curLeftMaxHp * 0.65));
-              const newHp = Math.max(1, Math.round(curLeftHp * 0.65));
+              const newMax = Math.max(1, Math.round(curLeftMaxHp * 0.7));
+              const newHp = Math.max(1, Math.round(curLeftHp * 0.7));
               curLeftMaxHp = newMax;
               curLeftHp = Math.min(newMax, newHp);
               setLeftDisplayMaxHp(newMax);
@@ -1861,8 +1888,8 @@ export default function FightArena({
             } else {
               if (rightVoidUsed) return;
               rightVoidUsed = true;
-              const newMax = Math.max(1, Math.round(curRightMaxHp * 0.65));
-              const newHp = Math.max(1, Math.round(curRightHp * 0.65));
+              const newMax = Math.max(1, Math.round(curRightMaxHp * 0.7));
+              const newHp = Math.max(1, Math.round(curRightHp * 0.7));
               curRightMaxHp = newMax;
               curRightHp = Math.min(newMax, newHp);
               setRightDisplayMaxHp(newMax);
@@ -1892,7 +1919,7 @@ export default function FightArena({
               'time'
             );
             setBattleLog(
-              `${name} awakened VOID! DMG ×1.5 · HP scaled to ${finalHp}/${finalMax} (0.65×)`
+              `${name} awakened VOID! DMG ×1.5 · HP scaled to ${finalHp}/${finalMax} (0.7×)`
             );
           },
           onImpact: (kind, worldPos, isVoid) => {
@@ -1916,7 +1943,7 @@ export default function FightArena({
             } else if (kind === 'dome') {
               const dist = Math.hypot(oPos.x - worldPos.x, oPos.z - worldPos.z);
               if (dist <= 6.8) {
-                const dmg = isVoid ? 120 : 80; // 80 × 1.5 = 120
+                const dmg = isVoid ? 150 : 100; // 100 × 1.5 = 150
                 applyDamage(slotId, dmg, isVoid ? 'Abyssal Eclipse' : 'Supernova', isVoid ? 13.5 : 10.2, true);
                 hitCameraShake = Math.max(hitCameraShake, isVoid ? 0.58 : 0.44);
                 zoomPunch = Math.max(zoomPunch, isVoid ? 1.8 : 1.3);
@@ -3867,9 +3894,6 @@ export default function FightArena({
             >
               {winner === 'left' ? `${leftName} Wins!` : `${rightName} Wins!`}
             </h2>
-            <p className="mt-2 text-xs text-stone-300">
-              {leftName} ({leftDisplayMaxHp} HP) vs {rightName} ({rightDisplayMaxHp} HP)
-            </p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
               <button
                 onClick={() => setMatchKey((k) => k + 1)}

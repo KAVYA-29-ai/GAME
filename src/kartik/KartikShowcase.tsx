@@ -199,7 +199,7 @@ export default function KartikShowcase({
       onStateChange: (state) => {
         if (state === 'idle') setActionLabel(kartik.isVoid() ? 'VOID Sovereign' : 'Idle');
         else if (state === 'blitz') setActionLabel(kartik.isVoid() ? 'Void Rend (60 DMG)' : 'Solar Blitz (40 DMG)');
-        else if (state === 'dome') setActionLabel(kartik.isVoid() ? 'Abyssal Eclipse (120 DMG)' : 'Supernova (80 DMG)');
+        else if (state === 'dome') setActionLabel(kartik.isVoid() ? 'Abyssal Eclipse (150 DMG)' : 'Supernova (100 DMG)');
         else if (state === 'beam') setActionLabel(kartik.isVoid() ? 'Oblivion Maw (90 DMG)' : 'Helios Beam (60 DMG)');
         else if (state === 'void') setActionLabel(kartik.isVoid() ? 'Dispelling VOID...' : 'VOID Awakening...');
       }

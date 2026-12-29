@@ -9,14 +9,14 @@ export type FighterSide =
   | 'yuji'
   | 'kartik';
 
-export const MAX_HP = 999;
-export const DARK_ANGEL_MAX_HP = MAX_HP * 2; // 1998 HP
-export const MAHORAGA_MAX_HP = 1200;
+export const MAX_HP = 1199;
+export const DARK_ANGEL_MAX_HP = MAX_HP;
+export const MAHORAGA_MAX_HP = 999;
 export const KRISH_MAX_HP = 699;
 export const DWZ_MAX_HP = 499;
 export const OCEAN_MAX_HP = 699;
-export const YUJI_MAX_HP = 1200;
-export const KARTIK_MAX_HP = 1200;
+export const YUJI_MAX_HP = 999;
+export const KARTIK_MAX_HP = 999;
 
 export function getFighterMaxHp(side: FighterSide): number {
   if (side === 'darkAngel') return DARK_ANGEL_MAX_HP;
@@ -34,7 +34,7 @@ export function getFighterName(side: FighterSide): string {
   if (side === 'angel') return 'Seraphim';
   if (side === 'mahoraga') return 'Mahoraga';
   if (side === 'krish') return 'Krish';
-  if (side === 'dwz') return 'DWZ';
+  if (side === 'dwz') return 'DWIX';
   if (side === 'ocean') return 'Ocean Queen';
   if (side === 'yuji') return 'Modulo Yuji';
   if (side === 'kartik') return 'Kartik';
