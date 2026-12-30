@@ -11,9 +11,8 @@ import portraitOcean from '../assets/images/portrait_ocean_queen_1798542432530.j
 import portraitYuji from '../assets/images/portrait_modulo_yuji_1798543236729.jpg';
 import portraitKartik from '../assets/images/portrait_kartik_1798551514866.jpg';
 import portraitKavya from '../assets/images/portrait_kavya_1798635356708.jpg';
+import portraitAthrav from '../assets/images/portrait_athrav_attached.png';
 import menuArenaBackdrop from '../assets/images/menu_arena_backdrop_1798541256892.jpg';
-
-const PORTRAIT_ATHRAV = '/assets/aistudio/image_871fe76d.png';
 
 export type RosterCategory = 'gods-demons' | 'super-human' | 'human';
 
@@ -230,7 +229,7 @@ export const FIGHTER_ROSTER: FighterProfile[] = [
     hp: getFighterMaxHp('athrav'),
     ultimate: 'Lion Awakening',
     fightingStyle: 'Golden Lion Sovereign',
-    portrait: PORTRAIT_ATHRAV,
+    portrait: portraitAthrav,
     accentHex: '#f59e0b',
     accentText: 'text-amber-200',
     panelGlow: 'from-amber-400/45 via-yellow-600/18 to-transparent',
@@ -275,7 +274,7 @@ export const ROSTER_CATEGORIES: CategoryMeta[] = [
     borderHover: 'hover:border-amber-300/80',
     glowGradient: 'from-amber-500/35 via-orange-500/12 to-transparent',
     coverPortrait: portraitKrish,
-    secondaryPortraits: [portraitDwz, portraitOcean, PORTRAIT_ATHRAV]
+    secondaryPortraits: [portraitDwz, portraitOcean, portraitAthrav]
   }
 ];
 
