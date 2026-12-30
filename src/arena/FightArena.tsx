@@ -17,6 +17,9 @@ import { createDemonBoss } from '../demon/createDemonBoss';
 import { createDwzFighter } from '../dwz/createDwzFighter';
 import { createKrishFighter } from '../krish/createKrishFighter';
 import { createKartikFighter, type KartikAction } from '../kartik/createKartikFighter';
+import { Volume2, VolumeX } from 'lucide-react';
+import { createAthravFighter, type AthravAction } from '../athrav/createAthravFighter';
+import { createKavyaFighter, type KavyaAction } from '../kavya/createKavyaFighter';
 import { createMahoragaFighter, SeveranceUiState } from '../mahoraga/createMahoragaFighter';
 import { createOceanFighter } from '../ocean/createOceanFighter';
 import { createYujiFighter } from '../yuji/createYujiFighter';
@@ -46,6 +49,8 @@ import {
 import { createVfxSystem } from '../seraphim/VfxSystem';
 import { createSeraphimWings, createSharedEyeGeometries } from '../seraphim/WingPair';
 import {
+  isAudioMuted,
+  playAttackSwipe,
   playBlockBreak,
   playCounterImpact,
   playDashWhoosh,
@@ -53,8 +58,15 @@ import {
   playHeartbeat,
   playHitImpact,
   playKoBoom,
+  playLionAwaken,
+  playLionRoar,
   playParryClang,
-  playRoundHorn
+  playRoundHorn,
+  setAudioMuted,
+  setBattleMusicIntensity,
+  startBattleMusic,
+  stopBattleMusic,
+  unlockAudio
 } from './combatAudio';
 
 export type { FighterSide };
@@ -67,6 +79,8 @@ export type DwzSlot = 'slash' | 'stasis' | 'rupture' | 'timestop';
 export type OceanSlot = 'slash' | 'snakes' | 'shark' | 'tsunami';
 export type YujiSlot = 'punch' | 'dismantle' | 'cleave' | 'fuga';
 export type KartikSlot = 'blitz' | 'void' | 'beam' | 'dome';
+export type AthravSlot = 'combo' | 'leap' | 'barrage' | 'ultimate';
+export type KavyaSlot = 'strike' | 'fourthwall' | 'realitybend' | 'jackpot';
 
 interface AttackButtonDef {
   slot: string;
@@ -205,7 +219,7 @@ const MAHORAGA_BUTTONS: AttackButtonDef[] = [
     slot: 'adapt',
     keyHint: 'F',
     name: 'Wheel Adapt',
-    dmgText: '50% HEAL',
+    dmgText: '60 DMG',
     cooldown: 5.0,
     colorClass: 'from-amber-800 to-yellow-600 border-amber-200/70'
   },
@@ -372,7 +386,7 @@ const KARTIK_NORMAL_BUTTONS: AttackButtonDef[] = [
     slot: 'void',
     keyHint: 'E',
     name: 'VOID',
-    dmgText: '1× · ×1.5 DMG / 0.7 HP',
+    dmgText: '1× · ×1.5 DMG / 0.75 HP',
     cooldown: 0,
     colorClass: 'from-zinc-900 via-violet-900 to-purple-800 border-violet-300/80 text-white'
   },
@@ -429,6 +443,76 @@ const KARTIK_VOID_BUTTONS: AttackButtonDef[] = [
   }
 ];
 
+const ATHRAV_BUTTONS: AttackButtonDef[] = [
+  {
+    slot: 'combo',
+    keyHint: 'Space',
+    name: 'Solar Combo',
+    dmgText: '40 DMG',
+    cooldown: 0.45,
+    colorClass: 'from-amber-700 to-yellow-600 border-amber-300/75 text-amber-50'
+  },
+  {
+    slot: 'leap',
+    keyHint: 'E',
+    name: 'Meteor Leap',
+    dmgText: '80 DMG',
+    cooldown: 4.0,
+    colorClass: 'from-orange-700 to-amber-500 border-yellow-200/80 text-white'
+  },
+  {
+    slot: 'barrage',
+    keyHint: 'F',
+    name: 'Flame Barrage',
+    dmgText: '60 DMG',
+    cooldown: 5.5,
+    colorClass: 'from-red-800 via-orange-600 to-amber-500 border-amber-200/80 text-white'
+  },
+  {
+    slot: 'ultimate',
+    keyHint: 'L',
+    name: 'Lion Awakening',
+    dmgText: '140 DMG',
+    cooldown: 10.0,
+    colorClass: 'from-amber-950 via-yellow-500 to-orange-400 border-yellow-100/95 text-stone-950'
+  }
+];
+
+const KAVYA_BUTTONS: AttackButtonDef[] = [
+  {
+    slot: 'strike',
+    keyHint: 'Space',
+    name: 'Force Punch',
+    dmgText: '40 DMG',
+    cooldown: 0.4,
+    colorClass: 'from-zinc-800 to-amber-700 border-amber-200/75 text-amber-50'
+  },
+  {
+    slot: 'jackpot',
+    keyHint: 'E',
+    name: 'Jackpot',
+    dmgText: '½ DMG (5s)',
+    cooldown: 4.0,
+    colorClass: 'from-cyan-900 via-teal-500 to-amber-300 border-cyan-200/90 text-stone-950'
+  },
+  {
+    slot: 'realitybend',
+    keyHint: 'F',
+    name: 'Reality Bend',
+    dmgText: '100 DMG',
+    cooldown: 5.0,
+    colorClass: 'from-zinc-950 via-amber-700 to-yellow-400 border-amber-200/90 text-amber-50'
+  },
+  {
+    slot: 'fourthwall',
+    keyHint: 'L',
+    name: 'Fourth Wall',
+    dmgText: '140 DMG',
+    cooldown: 8.0,
+    colorClass: 'from-stone-900 via-amber-500 to-yellow-200 border-yellow-100/95 text-stone-950'
+  }
+];
+
 function getButtonsForSide(side: FighterSide, kartikVoid = false): AttackButtonDef[] {
   if (side === 'darkAngel') return DARK_ANGEL_BUTTONS;
   if (side === 'angel') return ANGEL_BUTTONS;
@@ -438,6 +522,8 @@ function getButtonsForSide(side: FighterSide, kartikVoid = false): AttackButtonD
   if (side === 'ocean') return OCEAN_BUTTONS;
   if (side === 'yuji') return YUJI_BUTTONS;
   if (side === 'kartik') return kartikVoid ? KARTIK_VOID_BUTTONS : KARTIK_NORMAL_BUTTONS;
+  if (side === 'athrav') return ATHRAV_BUTTONS;
+  if (side === 'kavya') return KAVYA_BUTTONS;
   return DEMON_BUTTONS;
 }
 
@@ -543,6 +629,16 @@ export default function FightArena({
   const [winner, setWinner] = useState<'left' | 'right' | null>(null);
   const [floatingDmgs, setFloatingDmgs] = useState<FloatingDmg[]>([]);
   const [matchKey, setMatchKey] = useState(0);
+  const [muted, setMuted] = useState(() => isAudioMuted());
+
+  const toggleMute = () => {
+    unlockAudio();
+    setMuted((prev) => {
+      const next = !prev;
+      setAudioMuted(next);
+      return next;
+    });
+  };
 
   const apiRef = useRef<{
     triggerAttack: (slot: string) => void;
@@ -730,14 +826,15 @@ export default function FightArena({
     let leftAaaPresence: ReturnType<typeof aaaCharSystem.enhanceFighter> | null = null;
     let rightAaaPresence: ReturnType<typeof aaaCharSystem.enhanceFighter> | null = null;
 
-    // Shared combat state (curLeftMaxHp / curRightMaxHp can scale down for Kartik's VOID 0.7× rule!)
+    // Shared combat state (curLeftMaxHp / curRightMaxHp can scale down for Kartik's VOID 0.75× rule!)
     let curLeftMaxHp = leftMaxHp;
     let curRightMaxHp = rightMaxHp;
     let curLeftHp = leftMaxHp;
     let curRightHp = rightMaxHp;
-    const lastMahoragaDamageTaken: Record<'left' | 'right', number> = { left: 0, right: 0 };
     let leftVoidUsed = false;
     let rightVoidUsed = false;
+    let leftJackpotShieldTimer = 0;
+    let rightJackpotShieldTimer = 0;
     let leftSpiritVal = 100;
     let rightSpiritVal = 100;
     let leftGuardHeld = false;
@@ -966,12 +1063,16 @@ export default function FightArena({
       playerCd['breath'] = 8.0;
       playerCd['tsunami'] = 8.5;
       playerCd['fuga'] = 8.0;
+      playerCd['ultimate'] = 10.0;
+      playerCd['fourthwall'] = 8.0;
       aiCd['eyes'] = 8.0;
       aiCd['lightning'] = 8.0;
       aiCd['summon'] = 8.0;
       aiCd['breath'] = 8.0;
       aiCd['tsunami'] = 8.5;
       aiCd['fuga'] = 8.0;
+      aiCd['ultimate'] = 10.0;
+      aiCd['fourthwall'] = 8.0;
 
       const mid = new THREE.Vector3()
         .addVectors(leftFighter.root.position, rightFighter.root.position)
@@ -1018,33 +1119,11 @@ export default function FightArena({
       setKoBanner(koTargetSlot);
       if (reasonText) setBattleLog(reasonText);
       playKoBoom();
+      stopBattleMusic();
       window.setTimeout(() => {
         setKoBanner(null);
         setWinner(winSlot);
       }, 1550);
-    };
-
-    const restoreMahoragaAdaptation = (slot: 'left' | 'right', position: THREE.Vector3) => {
-      const damageTaken = lastMahoragaDamageTaken[slot];
-      lastMahoragaDamageTaken[slot] = 0;
-      const currentHp = slot === 'left' ? curLeftHp : curRightHp;
-      const maxHp = slot === 'left' ? curLeftMaxHp : curRightMaxHp;
-      const restoredHp = Math.min(Math.floor(damageTaken * 0.5), maxHp - currentHp);
-
-      if (slot === 'left') {
-        curLeftHp += restoredHp;
-        setLeftHp(curLeftHp);
-      } else {
-        curRightHp += restoredHp;
-        setRightHp(curRightHp);
-      }
-
-      if (restoredHp > 0) {
-        addStatusPopup(slot, `+${restoredHp}`, 'ADAPTATION', new THREE.Vector3(position.x, 3.45, position.z), 'heal');
-        setBattleLog(`${getFighterName('mahoraga')} adapted and restored ${restoredHp} HP from the last hit!`);
-      } else {
-        setBattleLog(`${getFighterName('mahoraga')} has no recent damage to adapt to!`);
-      }
     };
 
     const applyDamage = (
@@ -1210,6 +1289,20 @@ export default function FightArena({
         }
       }
 
+      // 5.5. Kavya Jackpot Shield — incoming damage is halved (50% reduction) for 5s!
+      const targetShield =
+        targetSlot === 'left' ? leftJackpotShieldTimer : rightJackpotShieldTimer;
+      if (targetShield > 0 && finalDamage > 0) {
+        finalDamage = Math.max(1, Math.round(finalDamage * 0.5));
+        addStatusPopup(
+          targetSlot,
+          '½ DMG',
+          'JACKPOT SHIELD',
+          new THREE.Vector3(victim.root.position.x, 3.85, victim.root.position.z),
+          'block'
+        );
+      }
+
       // 6. COUNTER HIT (hitting opponent mid-attack!)
       const isCounter = !guarded && !targetFrozen && victim.isBusy() && !victim.isInDomain();
       const isCrit = exactDamage >= 140;
@@ -1280,11 +1373,6 @@ export default function FightArena({
             'counter'
           );
         }
-      }
-
-      if (victim.side === 'mahoraga') {
-        const currentHp = targetSlot === 'left' ? curLeftHp : curRightHp;
-        lastMahoragaDamageTaken[targetSlot] = Math.min(finalDamage, currentHp);
       }
 
       if (targetSlot === 'right') {
@@ -1438,7 +1526,9 @@ export default function FightArena({
                 applyDamage(slotId, 80, 'Ground Slam', 9.0, true);
               }
             } else if (kind === 'adapt') {
-              restoreMahoragaAdaptation(slotId, mPos);
+              if (Math.hypot(oPos.x - mPos.x, oPos.z - mPos.z) <= 6.6) {
+                applyDamage(slotId, 60, 'Wheel Adapt', 7.0, true);
+              }
             } else if (kind === 'severanceSword') {
               spawnSukunaSlash(oPos, (index ?? 0) % 2 === 0 ? 0x7ef2ff : 0xffd257);
               applyDamage(slotId, 10, 'Phantom Blade', 1.5, true, true);
@@ -1874,8 +1964,8 @@ export default function FightArena({
             if (slotId === 'left') {
               if (leftVoidUsed) return;
               leftVoidUsed = true;
-              const newMax = Math.max(1, Math.round(curLeftMaxHp * 0.7));
-              const newHp = Math.max(1, Math.round(curLeftHp * 0.7));
+              const newMax = Math.max(1, Math.round(curLeftMaxHp * 0.75));
+              const newHp = Math.max(1, Math.round(curLeftHp * 0.75));
               curLeftMaxHp = newMax;
               curLeftHp = Math.min(newMax, newHp);
               setLeftDisplayMaxHp(newMax);
@@ -1888,8 +1978,8 @@ export default function FightArena({
             } else {
               if (rightVoidUsed) return;
               rightVoidUsed = true;
-              const newMax = Math.max(1, Math.round(curRightMaxHp * 0.7));
-              const newHp = Math.max(1, Math.round(curRightHp * 0.7));
+              const newMax = Math.max(1, Math.round(curRightMaxHp * 0.75));
+              const newHp = Math.max(1, Math.round(curRightHp * 0.75));
               curRightMaxHp = newMax;
               curRightHp = Math.min(newMax, newHp);
               setRightDisplayMaxHp(newMax);
@@ -1919,7 +2009,7 @@ export default function FightArena({
               'time'
             );
             setBattleLog(
-              `${name} awakened VOID! DMG ×1.5 · HP scaled to ${finalHp}/${finalMax} (0.7×)`
+              `${name} awakened VOID! DMG ×1.5 · HP scaled to ${finalHp}/${finalMax} (0.75×)`
             );
           },
           onImpact: (kind, worldPos, isVoid) => {
@@ -1992,6 +2082,259 @@ export default function FightArena({
           },
           dispose: () => {
             kartik.dispose();
+          }
+        };
+      }
+
+      if (side === 'athrav') {
+        let opponentRef: FighterInstance | null = null;
+        const _moveFwd = new THREE.Vector3();
+        const _moveRight = new THREE.Vector3();
+        const _moveUp = new THREE.Vector3(0, 1, 0);
+        const athrav = createAthravFighter({
+          scene,
+          anisotropy,
+          arenaRadius: 10.6,
+          scale: 0.52,
+          onSwipe: (pitch) => playAttackSwipe(pitch),
+          onRoar: (intensity) => playLionRoar(intensity),
+          onAwaken: () => {
+            playLionAwaken();
+            hitStopTimer = Math.max(hitStopTimer, 0.12);
+            hitCameraShake = Math.max(hitCameraShake, 0.44);
+            zoomPunch = Math.max(zoomPunch, 1.5);
+            fovPunch = Math.max(fovPunch, 6.0);
+            screenFlash = Math.max(screenFlash, 0.24);
+            screenFlashColor = [1.0, 0.82, 0.35];
+            addStatusPopup(
+              slotId,
+              'AWAKENED',
+              'GOLDEN LION',
+              new THREE.Vector3(athrav.root.position.x, 2.8, athrav.root.position.z),
+              'time'
+            );
+            setBattleLog(`${name} unleashed Lion Awakening!`);
+          },
+          onImpact: (info) => {
+            if (isOver || !opponentRef) return;
+            const mPos = athrav.root.position;
+            const mYaw = athrav.root.rotation.y;
+            const oPos = opponentRef.root.position;
+            const distToCenter = Math.hypot(oPos.x - info.worldPos.x, oPos.z - info.worldPos.z);
+            const inHit =
+              info.kind === 'ultimate' || info.kind === 'leap'
+                ? distToCenter <= info.radius + 1.0
+                : isInFrontCone(mPos, mYaw, oPos, info.radius + 1.4, 0.1) || distToCenter <= info.radius + 0.6;
+            if (!inHit) return;
+
+            const moveLabel =
+              info.kind === 'combo'
+                ? 'Solar Combo'
+                : info.kind === 'leap'
+                  ? 'Meteor Leap'
+                  : info.kind === 'barrage'
+                    ? info.lightTick
+                      ? 'Flame Flurry'
+                      : 'Flame Finisher'
+                    : 'Lion Awakening';
+
+            applyDamage(
+              slotId,
+              info.damage,
+              moveLabel,
+              info.knock,
+              info.unblockable,
+              Boolean(info.lightTick)
+            );
+            if (info.kind === 'ultimate') {
+              hitCameraShake = Math.max(hitCameraShake, 0.56);
+              zoomPunch = Math.max(zoomPunch, 1.9);
+            } else if (info.kind === 'leap') {
+              hitCameraShake = Math.max(hitCameraShake, 0.42);
+            } else if (!info.lightTick) {
+              hitCameraShake = Math.max(hitCameraShake, info.isCrit ? 0.32 : 0.2);
+            }
+          }
+        });
+        athrav.setPosition(startX, 0, startYaw);
+
+        return {
+          slotId,
+          side,
+          name,
+          root: athrav.root,
+          isInDomain: () => athrav.getState() === 'ultimate',
+          isBusy: () => athrav.isBusy(),
+          cancelDomain: () => {
+            athrav.triggerAction('idle');
+          },
+          flashHit: (kbX, kbZ) => athrav.flashHit(kbX, kbZ),
+          setDefeated: (dead) => athrav.setDefeated(dead),
+          triggerAction: (slot, opp) => {
+            opponentRef = opp;
+            athrav.triggerAction(slot as AthravAction, opp.root.position);
+          },
+          update: (rawDt, _realDt, t, opp, input) => {
+            opponentRef = opp;
+            camera.getWorldDirection(_moveFwd);
+            _moveFwd.y = 0;
+            if (_moveFwd.lengthSq() > 0.0001) _moveFwd.normalize();
+            _moveRight.crossVectors(_moveFwd, _moveUp).normalize();
+            const worldMoveX = _moveFwd.x * input.forward + _moveRight.x * input.right;
+            const worldMoveZ = _moveFwd.z * input.forward + _moveRight.z * input.right;
+            const out = athrav.update(rawDt, t, camera, {
+              worldMoveX,
+              worldMoveZ,
+              run: input.run
+            });
+            return {
+              bloomCapFactor: out.bloomCapFactor,
+              novaBoost: out.novaBoost,
+              shake: 0
+            };
+          },
+          dispose: () => {
+            athrav.dispose();
+          }
+        };
+      }
+
+      if (side === 'kavya') {
+        let opponentRef: FighterInstance | null = null;
+        let lastWarpDarkness = 0;
+
+        const kavya = createKavyaFighter({
+          scene,
+          anisotropy,
+          arenaRadius: 10.6,
+          scale: 0.83,
+          onSwipe: () => playAttackSwipe(0.95),
+          onImpact: (info) => {
+            if (isOver || !opponentRef) return;
+            const mPos = kavya.root.position;
+            const mYaw = kavya.root.rotation.y;
+            const oPos = opponentRef.root.position;
+            const distToCenter = Math.hypot(oPos.x - info.worldPos.x, oPos.z - info.worldPos.z);
+            const inHit =
+              info.kind === 'strike'
+                ? isInFrontCone(mPos, mYaw, oPos, 2.55, 0.14) || distToCenter <= 1.95
+                : distToCenter <= info.radius + 1.1;
+            if (!inHit) return;
+
+            const moveLabel =
+              info.kind === 'strike'
+                ? 'Force Punch'
+                : info.kind === 'realitybend'
+                  ? 'Reality Bend'
+                  : 'Fourth Wall';
+            applyDamage(slotId, info.damage, moveLabel, info.knock, info.unblockable, false);
+            if (info.kind === 'fourthwall') {
+              hitCameraShake = Math.max(hitCameraShake, 0.62);
+              zoomPunch = Math.max(zoomPunch, 2.2);
+              fovPunch = Math.max(fovPunch, 7.2);
+              chromaticPunch = Math.max(chromaticPunch, 0.02);
+              screenFlash = Math.max(screenFlash, 0.3);
+              screenFlashColor = [1.0, 0.85, 0.44];
+              aaaFx.spawnShockwave(new THREE.Vector3(info.worldPos.x, 0.18, info.worldPos.z), 0xffd564, 0.7, 9.2, 0.52, true, 0.96);
+              aaaFx.spawnStoneDebris(new THREE.Vector3(info.worldPos.x, 0.2, info.worldPos.z), 16, 9.0);
+            } else if (info.kind === 'realitybend') {
+              hitCameraShake = Math.max(hitCameraShake, 0.52);
+              zoomPunch = Math.max(zoomPunch, 1.85);
+              fovPunch = Math.max(fovPunch, 6.2);
+              chromaticPunch = Math.max(chromaticPunch, 0.016);
+              screenFlash = Math.max(screenFlash, 0.26);
+              screenFlashColor = [1.0, 0.82, 0.42];
+              aaaFx.spawnShockwave(new THREE.Vector3(mPos.x, 0.16, mPos.z), 0xffd56a, 0.8, 10.2, 0.55, true, 0.95);
+              aaaFx.spawnStoneDebris(new THREE.Vector3(mPos.x, 0.2, mPos.z), 16, 9.2);
+            } else {
+              hitCameraShake = Math.max(hitCameraShake, 0.22);
+            }
+          },
+          onJackpotBuff: (worldPos) => {
+            if (isOver) return;
+            // Grants Kavya 50% damage reduction for 5.0s — ZERO damage to opponent!
+            if (slotId === 'left') leftJackpotShieldTimer = 5.0;
+            else rightJackpotShieldTimer = 5.0;
+            playParryClang();
+            hitCameraShake = Math.max(hitCameraShake, 0.28);
+            screenFlash = Math.max(screenFlash, 0.18);
+            screenFlashColor = [0.55, 0.95, 1.0];
+            aaaFx.spawnShockwave(new THREE.Vector3(kavya.root.position.x, 0.16, kavya.root.position.z), 0x67e8f9, 0.45, 5.2, 0.44, true, 0.92);
+            aaaFx.spawnImpactFlare(new THREE.Vector3(kavya.root.position.x, 1.35, kavya.root.position.z), 0x67e8f9, 3.0, 0.3);
+            addStatusPopup(
+              slotId,
+              '777 JACKPOT',
+              '½ DMG SHIELD (5s)',
+              new THREE.Vector3(worldPos.x, 3.3, worldPos.z),
+              'time'
+            );
+            setBattleLog(`${name} triggered Jackpot — takes HALF damage for 5s!`);
+          }
+        });
+        kavya.setPosition(startX, 0, startYaw);
+        const _kMoveFwd = new THREE.Vector3();
+        const _kMoveRight = new THREE.Vector3();
+        const _kMoveUp = new THREE.Vector3(0, 1, 0);
+
+        return {
+          slotId,
+          side,
+          name,
+          root: kavya.root,
+          isInDomain: () => kavya.isInDomain(),
+          isBusy: () => kavya.isBusy(),
+          cancelDomain: () => {
+            kavya.triggerAction('idle');
+            if (lastWarpDarkness > 0) {
+              lastWarpDarkness = 0;
+              applyArenaDarkness(0);
+            }
+          },
+          flashHit: (kbX, kbZ) => kavya.flashHit(kbX, kbZ),
+          setDefeated: (dead) => kavya.setDefeated(dead),
+          triggerAction: (slot, opp) => {
+            opponentRef = opp;
+            kavya.triggerAction(slot as KavyaAction, opp.root.position);
+          },
+          update: (rawDt, _realDt, t, opp, input) => {
+            opponentRef = opp;
+            if (slotId === 'left') {
+              if (leftJackpotShieldTimer > 0) leftJackpotShieldTimer = Math.max(0, leftJackpotShieldTimer - rawDt);
+              kavya.setJackpotShieldVisual(leftJackpotShieldTimer > 0);
+            } else {
+              if (rightJackpotShieldTimer > 0) rightJackpotShieldTimer = Math.max(0, rightJackpotShieldTimer - rawDt);
+              kavya.setJackpotShieldVisual(rightJackpotShieldTimer > 0);
+            }
+
+            camera.getWorldDirection(_kMoveFwd);
+            _kMoveFwd.y = 0;
+            if (_kMoveFwd.lengthSq() > 0.0001) _kMoveFwd.normalize();
+            _kMoveRight.crossVectors(_kMoveFwd, _kMoveUp).normalize();
+            const worldMoveX = _kMoveFwd.x * input.forward + _kMoveRight.x * input.right;
+            const worldMoveZ = _kMoveFwd.z * input.forward + _kMoveRight.z * input.right;
+            const out = kavya.update(rawDt, t, camera, {
+              worldMoveX,
+              worldMoveZ,
+              run: input.run
+            });
+            if (out.realityWarp > 0.02) {
+              lastWarpDarkness = out.realityWarp * 0.65;
+              applyArenaDarkness(lastWarpDarkness);
+              fovPunch = Math.max(fovPunch, out.realityWarp * 6.5);
+              chromaticPunch = Math.max(chromaticPunch, out.realityWarp * 0.016);
+              camTilt = Math.sin(t * 2.4) * out.realityWarp * 0.032;
+            } else if (lastWarpDarkness > 0) {
+              lastWarpDarkness = 0;
+              applyArenaDarkness(0);
+            }
+            return {
+              bloomCapFactor: out.bloomCapFactor,
+              novaBoost: out.novaBoost,
+              shake: out.shake
+            };
+          },
+          dispose: () => {
+            kavya.dispose();
           }
         };
       }
@@ -2614,6 +2957,9 @@ export default function FightArena({
       if (!(playerSide === 'kartik' && slot === 'void')) {
         playerCd[slot] = def.cooldown;
       }
+      if (playerSide !== 'athrav') {
+        playAttackSwipe(slot === 'slash' || slot === 'punch' || slot === 'blitz' || slot === 'attack' ? 1.08 : 0.86);
+      }
       leftFighter.triggerAction(slot, rightFighter);
     };
     apiRef.current.triggerAttack = triggerPlayerAttack;
@@ -2626,6 +2972,8 @@ export default function FightArena({
 
     const dom = renderer.domElement;
     const onPointerDown = (e: PointerEvent) => {
+      unlockAudio();
+      startBattleMusic(curLeftHp < curLeftMaxHp * 0.3 || curRightHp < curRightMaxHp * 0.3);
       if (e.button === 2) {
         setPlayerGuard(true);
         return;
@@ -2652,6 +3000,8 @@ export default function FightArena({
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
+      unlockAudio();
+      startBattleMusic(curLeftHp < curLeftMaxHp * 0.3 || curRightHp < curRightMaxHp * 0.3);
       const k = e.key.toLowerCase();
       keys[k] = true;
       if (e.repeat || isOver) return;
@@ -2714,6 +3064,20 @@ export default function FightArena({
         } else if (k === 'e') triggerPlayerAttack('void');
         else if (k === 'f') triggerPlayerAttack('beam');
         else if (k === 'l') triggerPlayerAttack('dome');
+      } else if (playerSide === 'athrav') {
+        if (k === ' ') {
+          e.preventDefault();
+          triggerPlayerAttack('combo');
+        } else if (k === 'e') triggerPlayerAttack('leap');
+        else if (k === 'f') triggerPlayerAttack('barrage');
+        else if (k === 'l') triggerPlayerAttack('ultimate');
+      } else if (playerSide === 'kavya') {
+        if (k === ' ') {
+          e.preventDefault();
+          triggerPlayerAttack('strike');
+        } else if (k === 'e') triggerPlayerAttack('jackpot');
+        else if (k === 'f') triggerPlayerAttack('realitybend');
+        else if (k === 'l') triggerPlayerAttack('fourthwall');
       } else {
         if (k === ' ') {
           e.preventDefault();
@@ -2789,6 +3153,7 @@ export default function FightArena({
           introFightShown = true;
           setRoundBanner('FIGHT!');
           playRoundHorn();
+          startBattleMusic(false);
           setBattleLog(`${leftName} (${leftMaxHp} HP) vs ${rightName} (${rightMaxHp} HP) — Fight!`);
         }
         if (introTimer <= 0) {
@@ -2913,8 +3278,8 @@ export default function FightArena({
       if (!leftFrozen) {
         for (const key of Object.keys(playerCd)) {
           if (tsActive && timeStopOwner === 'left' && key !== 'slash') continue;
-          if ((key === 'eyes' || key === 'lightning' || key === 'summon' || key === 'breath' || key === 'tsunami' || key === 'fuga') && leftDomainBusy) {
-            playerCd[key] = key === 'tsunami' ? 8.5 : 8.0;
+          if ((key === 'eyes' || key === 'lightning' || key === 'summon' || key === 'breath' || key === 'tsunami' || key === 'fuga' || key === 'ultimate' || key === 'fourthwall') && leftDomainBusy) {
+            playerCd[key] = key === 'tsunami' ? 8.5 : key === 'ultimate' ? 10.0 : 8.0;
           } else if (playerCd[key] > 0) {
             playerCd[key] = Math.max(0, playerCd[key] - realDt);
           }
@@ -2923,8 +3288,8 @@ export default function FightArena({
       if (!rightFrozen) {
         for (const key of Object.keys(aiCd)) {
           if (tsActive && timeStopOwner === 'right' && key !== 'slash') continue;
-          if ((key === 'eyes' || key === 'lightning' || key === 'summon' || key === 'breath' || key === 'tsunami' || key === 'fuga') && rightDomainBusy) {
-            aiCd[key] = key === 'tsunami' ? 8.5 : 8.0;
+          if ((key === 'eyes' || key === 'lightning' || key === 'summon' || key === 'breath' || key === 'tsunami' || key === 'fuga' || key === 'ultimate' || key === 'fourthwall') && rightDomainBusy) {
+            aiCd[key] = key === 'tsunami' ? 8.5 : key === 'ultimate' ? 10.0 : 8.0;
           } else if (aiCd[key] > 0) {
             aiCd[key] = Math.max(0, aiCd[key] - realDt);
           }
@@ -2973,7 +3338,7 @@ export default function FightArena({
         toLeft.y = 0;
         const dist = toLeft.length();
         const desiredDist =
-          cpuSide === 'demon' || cpuSide === 'mahoraga' || cpuSide === 'krish' || cpuSide === 'dwz' || cpuSide === 'yuji'
+          cpuSide === 'demon' || cpuSide === 'mahoraga' || cpuSide === 'krish' || cpuSide === 'dwz' || cpuSide === 'yuji' || cpuSide === 'athrav' || cpuSide === 'kavya'
             ? 2.4
             : cpuSide === 'ocean'
               ? 3.0
@@ -3025,8 +3390,8 @@ export default function FightArena({
             if (cpuSide === 'kartik' && b.slot === 'void' && (rightVoidUsed || curRightHp > curRightMaxHp * 0.78)) return false;
             if (tsActive && timeStopOwner === 'right' && b.slot !== 'slash') return false;
             if (
-              (b.slot === 'attack' || b.slot === 'flap' || b.slot === 'slash' || b.slot === 'punch' || b.slot === 'blitz') &&
-              dist > (cpuSide === 'ocean' ? 5.5 : cpuSide === 'kartik' ? 4.8 : cpuSide === 'angel' || cpuSide === 'darkAngel' ? 4.5 : 3.25)
+              (b.slot === 'attack' || b.slot === 'flap' || b.slot === 'slash' || b.slot === 'punch' || b.slot === 'blitz' || b.slot === 'combo' || b.slot === 'strike') &&
+              dist > (cpuSide === 'ocean' ? 5.5 : cpuSide === 'kartik' ? 4.8 : cpuSide === 'angel' || cpuSide === 'darkAngel' ? 4.5 : cpuSide === 'kavya' ? 2.85 : 3.25)
             ) {
               return false;
             }
@@ -3093,14 +3458,17 @@ export default function FightArena({
         leftGuardHeld && !leftFrozen && !leftFighter.isBusy(),
         leftParryFlash,
         t,
-        playerSide === 'krish' || playerSide === 'kartik' ? 0.85 : 1.05
+        playerSide === 'krish' || playerSide === 'kartik' || playerSide === 'athrav' || playerSide === 'kavya' ? 0.85 : 1.05
       );
       rightAnchor.update(
         rightFighter.root.position,
         rightGuardTimer > 0 && !rightFrozen && !rightFighter.isBusy(),
         rightParryFlash,
         t,
-        cpuSide === 'krish' || cpuSide === 'kartik' ? 0.85 : 1.05
+        cpuSide === 'krish' || cpuSide === 'kartik' || cpuSide === 'athrav' || cpuSide === 'kavya' ? 0.85 : 1.05
+      );
+      setBattleMusicIntensity(
+        !isOver && (curLeftHp < curLeftMaxHp * 0.3 || curRightHp < curRightMaxHp * 0.3)
       );
       leftAaaPresence?.update(
         realDt,
@@ -3235,6 +3603,7 @@ export default function FightArena({
 
     return () => {
       cancelAnimationFrame(frameId);
+      stopBattleMusic();
       dom.removeEventListener('pointerdown', onPointerDown);
       dom.removeEventListener('contextmenu', onContextMenu);
       window.removeEventListener('pointermove', onPointerMove);
@@ -3276,7 +3645,11 @@ export default function FightArena({
                     ? leftKartikVoid
                       ? 'from-purple-950 via-violet-500 to-fuchsia-200'
                       : 'from-red-900 via-amber-500 to-yellow-200'
-                    : 'from-amber-500 via-yellow-400 to-amber-200';
+                    : playerSide === 'athrav'
+                      ? 'from-amber-700 via-yellow-400 to-orange-200'
+                      : playerSide === 'kavya'
+                        ? 'from-stone-400 via-amber-400 to-yellow-200'
+                        : 'from-amber-500 via-yellow-400 to-amber-200';
 
   const rightBarColor =
     cpuSide === 'darkAngel'
@@ -3297,7 +3670,11 @@ export default function FightArena({
                     ? rightKartikVoid
                       ? 'from-purple-950 via-violet-500 to-fuchsia-200'
                       : 'from-red-900 via-amber-500 to-yellow-200'
-                    : 'from-amber-500 via-yellow-400 to-amber-200';
+                    : cpuSide === 'athrav'
+                      ? 'from-amber-700 via-yellow-400 to-orange-200'
+                      : cpuSide === 'kavya'
+                        ? 'from-stone-400 via-amber-400 to-yellow-200'
+                        : 'from-amber-500 via-yellow-400 to-amber-200';
 
   return (
     <div className="relative w-full h-screen overflow-hidden select-none bg-[#130e17] text-stone-100">
@@ -3449,12 +3826,23 @@ export default function FightArena({
       {/* AAA Top Bar: Menu + Portrait-Framed Skewed Dual HP & Spirit Bars + 99s Timer */}
       <div className="fixed top-2.5 left-1/2 -translate-x-1/2 z-40 w-[97%] max-w-6xl flex flex-col gap-1.5 pointer-events-none">
         <div className="flex items-start gap-2 sm:gap-3">
-          <button
-            onClick={onBackToMenu}
-            className="pointer-events-auto shrink-0 px-3 py-2.5 hud-chamfer bg-stone-950/92 hover:bg-stone-900 border border-amber-200/25 text-[11px] font-arcade font-bold uppercase tracking-[0.14em] text-stone-200 transition shadow-lg cursor-pointer whitespace-nowrap"
-          >
-            ← Menu
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              onClick={onBackToMenu}
+              className="pointer-events-auto shrink-0 px-3 py-2.5 hud-chamfer bg-stone-950/92 hover:bg-stone-900 border border-amber-200/25 text-[11px] font-arcade font-bold uppercase tracking-[0.14em] text-stone-200 transition shadow-lg cursor-pointer whitespace-nowrap"
+            >
+              ← Menu
+            </button>
+            <button
+              type="button"
+              onClick={toggleMute}
+              aria-label={muted ? 'Unmute audio' : 'Mute audio'}
+              title={muted ? 'Unmute audio' : 'Mute audio'}
+              className="pointer-events-auto shrink-0 p-2.5 hud-chamfer bg-stone-950/92 hover:bg-stone-900 border border-amber-200/25 text-amber-200 transition shadow-lg cursor-pointer"
+            >
+              {muted ? <VolumeX className="w-4 h-4 text-rose-300" /> : <Volume2 className="w-4 h-4" />}
+            </button>
+          </div>
 
           <div className="flex-1 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3">
             {/* LEFT (PLAYER) */}
@@ -3787,7 +4175,7 @@ export default function FightArena({
       {!winner && !judgmentUi.active && !severanceUi.active && (
         <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[97%] max-w-5xl flex flex-col items-center gap-1.5">
           <div className="text-[10px] font-arcade font-semibold tracking-[0.14em] uppercase text-stone-300/90 text-center bg-stone-950/82 px-3.5 py-0.5 hud-chamfer border border-white/10">
-            WASD {playerSide === 'demon' || playerSide === 'mahoraga' || playerSide === 'krish' || playerSide === 'dwz' || playerSide === 'ocean' || playerSide === 'yuji' || playerSide === 'kartik' ? 'Move' : 'Fly'} · Shift {playerSide === 'demon' || playerSide === 'mahoraga' || playerSide === 'krish' || playerSide === 'dwz' || playerSide === 'ocean' || playerSide === 'yuji' || playerSide === 'kartik' ? 'Run' : 'Dash'} · Q / RMB Guard &amp; Parry · C Dodge Dash · Drag Orbit
+            WASD {playerSide === 'demon' || playerSide === 'mahoraga' || playerSide === 'krish' || playerSide === 'dwz' || playerSide === 'ocean' || playerSide === 'yuji' || playerSide === 'kartik' || playerSide === 'athrav' ? 'Move' : 'Fly'} · Shift {playerSide === 'demon' || playerSide === 'mahoraga' || playerSide === 'krish' || playerSide === 'dwz' || playerSide === 'ocean' || playerSide === 'yuji' || playerSide === 'kartik' || playerSide === 'athrav' ? 'Run' : 'Dash'} · Q / RMB Guard &amp; Parry · C Dodge Dash · Drag Orbit
           </div>
           <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 px-3 py-2 hud-chamfer bg-stone-950/92 border border-amber-200/20 shadow-2xl">
             {buttons.map((atk) => {
@@ -3894,6 +4282,9 @@ export default function FightArena({
             >
               {winner === 'left' ? `${leftName} Wins!` : `${rightName} Wins!`}
             </h2>
+            <p className="mt-2 text-xs text-stone-300">
+              {leftName} ({leftDisplayMaxHp} HP) vs {rightName} ({rightDisplayMaxHp} HP)
+            </p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
               <button
                 onClick={() => setMatchKey((k) => k + 1)}

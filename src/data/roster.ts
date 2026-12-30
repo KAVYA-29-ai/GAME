@@ -10,7 +10,10 @@ import portraitDwz from '../assets/images/portrait_dwz_1798542431551.jpg';
 import portraitOcean from '../assets/images/portrait_ocean_queen_1798542432530.jpg';
 import portraitYuji from '../assets/images/portrait_modulo_yuji_1798543236729.jpg';
 import portraitKartik from '../assets/images/portrait_kartik_1798551514866.jpg';
+import portraitKavya from '../assets/images/portrait_kavya_1798635356708.jpg';
 import menuArenaBackdrop from '../assets/images/menu_arena_backdrop_1798541256892.jpg';
+
+const PORTRAIT_ATHRAV = '/assets/aistudio/image_871fe76d.png';
 
 export type RosterCategory = 'gods-demons' | 'super-human' | 'human';
 
@@ -140,7 +143,7 @@ export const FIGHTER_ROSTER: FighterProfile[] = [
     category: 'super-human',
     categoryLabel: 'Super Human',
     hp: getFighterMaxHp('kartik'),
-    ultimate: 'VOID (×1.5 DMG / 0.7 HP)',
+    ultimate: 'VOID (×1.5 DMG / 0.75 HP)',
     fightingStyle: 'Solar & VOID Sovereign',
     portrait: portraitKartik,
     accentHex: '#a855f7',
@@ -149,6 +152,23 @@ export const FIGHTER_ROSTER: FighterProfile[] = [
     nameplateBar: 'from-red-800 via-amber-300 to-violet-500',
     tileActiveBorder: 'border-violet-400 shadow-[0_0_24px_rgba(168,85,247,0.75)]',
     fallbackGradient: 'from-[#4A0A14] via-stone-900 to-violet-950'
+  },
+  {
+    id: 'kavya',
+    name: 'Kvya',
+    shortName: 'KVYA',
+    category: 'super-human',
+    categoryLabel: 'Super Human',
+    hp: getFighterMaxHp('kavya'),
+    ultimate: 'Fourth Wall',
+    fightingStyle: 'Author of Reality',
+    portrait: portraitKavya,
+    accentHex: '#eab308',
+    accentText: 'text-amber-200',
+    panelGlow: 'from-amber-400/38 via-stone-800/24 to-transparent',
+    nameplateBar: 'from-stone-200 via-amber-400 to-yellow-200',
+    tileActiveBorder: 'border-amber-300 shadow-[0_0_24px_rgba(234,179,8,0.75)]',
+    fallbackGradient: 'from-stone-950 via-zinc-900 to-amber-950'
   },
   {
     id: 'krish',
@@ -169,8 +189,8 @@ export const FIGHTER_ROSTER: FighterProfile[] = [
   },
   {
     id: 'dwz',
-    name: 'DWIX',
-    shortName: 'DWIX',
+    name: 'Dwiz',
+    shortName: 'DWIZ',
     category: 'human',
     categoryLabel: 'Human',
     hp: getFighterMaxHp('dwz'),
@@ -200,6 +220,23 @@ export const FIGHTER_ROSTER: FighterProfile[] = [
     nameplateBar: 'from-cyan-300 via-sky-100 to-blue-500',
     tileActiveBorder: 'border-cyan-300 shadow-[0_0_22px_rgba(6,182,212,0.72)]',
     fallbackGradient: 'from-cyan-950 via-blue-950 to-slate-950'
+  },
+  {
+    id: 'athrav',
+    name: 'Athrav',
+    shortName: 'ATHRAV',
+    category: 'human',
+    categoryLabel: 'Human',
+    hp: getFighterMaxHp('athrav'),
+    ultimate: 'Lion Awakening',
+    fightingStyle: 'Golden Lion Sovereign',
+    portrait: PORTRAIT_ATHRAV,
+    accentHex: '#f59e0b',
+    accentText: 'text-amber-200',
+    panelGlow: 'from-amber-400/45 via-yellow-600/18 to-transparent',
+    nameplateBar: 'from-amber-300 via-yellow-100 to-orange-500',
+    tileActiveBorder: 'border-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.78)]',
+    fallbackGradient: 'from-amber-950 via-yellow-950 to-stone-950'
   }
 ];
 
@@ -219,26 +256,26 @@ export const ROSTER_CATEGORIES: CategoryMeta[] = [
   {
     id: 'super-human',
     title: 'Super Human',
-    subtitle: '3 Fighters',
-    description: 'Mahoraga, Modulo Yuji, and Kartik command adaptation, Shrine flames, and the one-time VOID Awakening.',
+    subtitle: '4 Fighters',
+    description: 'Mahoraga, Modulo Yuji, Kartik, and Kvya command adaptation, Shrine flames, VOID Awakening, and reality-bending ink.',
     accentHex: '#38bdf8',
     accentText: 'text-cyan-200',
     borderHover: 'hover:border-cyan-300/80',
     glowGradient: 'from-cyan-500/30 via-amber-400/10 to-transparent',
     coverPortrait: portraitMahoraga,
-    secondaryPortraits: [portraitYuji, portraitKartik]
+    secondaryPortraits: [portraitYuji, portraitKartik, portraitKavya]
   },
   {
     id: 'human',
     title: 'Human',
-    subtitle: '3 Fighters',
-    description: 'Krish, DWIX, and Ocean Queen wield dragon fire, temporal mastery, and the power of the deep.',
+    subtitle: '4 Fighters',
+    description: 'Krish, Dwiz, Ocean Queen, and Athrav wield dragon fire, temporal mastery, tides, and the golden lion spirit.',
     accentHex: '#f59e0b',
     accentText: 'text-amber-200',
     borderHover: 'hover:border-amber-300/80',
     glowGradient: 'from-amber-500/35 via-orange-500/12 to-transparent',
     coverPortrait: portraitKrish,
-    secondaryPortraits: [portraitDwz, portraitOcean]
+    secondaryPortraits: [portraitDwz, portraitOcean, PORTRAIT_ATHRAV]
   }
 ];
 

@@ -954,7 +954,7 @@ export default function KrishShowcase() {
           Krish — Heart of Dragon
         </div>
         <div className="text-[10px] text-amber-100/75 mt-0.5">
-          {combatLabel} · {moveState} · 699 HP · WASD Move · [Space] Slash · [E] Spike · [F] Claw · [L] Rage Breath
+          {combatLabel} · {moveState} · 700 HP · WASD Move · [Space] Slash · [E] Spike · [F] Claw · [L] Rage Breath
         </div>
       </div>
       <div className="fixed bottom-4 left-1/2 -translate-x-1/2 flex flex-wrap items-center justify-center gap-2 px-3 py-2 rounded-2xl bg-[#140e0a]/92 border border-amber-500/30 shadow-2xl">

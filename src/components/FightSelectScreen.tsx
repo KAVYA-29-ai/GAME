@@ -266,7 +266,7 @@ export default function FightSelectScreen({
       {/* BOTTOM: Tekken-style Horizontal Metallic Roster Card Strip */}
       <section className="relative z-20 shrink-0 px-4 sm:px-8 pt-2 pb-4 sm:pb-5">
         <div className="mx-auto max-w-6xl rounded-xl border-2 border-stone-500/60 bg-stone-950/94 p-2 shadow-[0_12px_40px_rgba(0,0,0,0.85)]">
-          <div className="grid grid-cols-3 sm:grid-cols-9 gap-2">
+          <div className="grid grid-cols-5 sm:grid-cols-10 gap-2">
             {FIGHTER_ROSTER.map((fighter) => {
               const isP1 = playerSide === fighter.id;
               const isP2 = cpuSide === fighter.id;

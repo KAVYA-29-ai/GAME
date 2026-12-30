@@ -2,8 +2,14 @@
 import * as THREE from 'three';
 import { createYujiMaterials, createYujiRig, createYujiVfx } from './yujiShared';
 
-const easeInQuad = (x) => x * x;
-const easeOutExpo = (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
+const easeInQuad = (x) => {
+  const c = Math.max(0, Math.min(1, x));
+  return c * c;
+};
+const easeOutExpo = (x) => {
+  const c = Math.max(0, Math.min(1, x));
+  return c >= 1 ? 1 : 1 - Math.pow(2, -10 * c);
+};
 
 export function createYujiFighter({
   scene,
@@ -13,7 +19,14 @@ export function createYujiFighter({
 }) {
   const mats = createYujiMaterials(anisotropy);
   const rig = createYujiRig(mats);
-  const { yuji, leftLeg, rightLeg, torso, head, leftArm, rightArm } = rig;
+  const { yuji, leftLeg, rightLeg, torso, upperTorso, head, leftArm, rightArm } = rig;
+
+  const lKnee = leftLeg.userData.knee;
+  const rKnee = rightLeg.userData.knee;
+  const lAnkle = leftLeg.userData.ankle;
+  const rAnkle = rightLeg.userData.ankle;
+  const lElbow = leftArm.userData.elbow;
+  const rElbow = rightArm.userData.elbow;
 
   const YUJI_SCALE = 0.96;
   yuji.scale.setScalar(YUJI_SCALE);
@@ -21,7 +34,7 @@ export function createYujiFighter({
 
   const vfx = createYujiVfx(scene, rig, anisotropy);
 
-  const fxLight = new THREE.PointLight(0xff3818, 0, 18, 1.6);
+  const fxLight = new THREE.PointLight(0xff3818, 0, 18, 1.55);
   fxLight.position.set(0, 1.5, 0);
   scene.add(fxLight);
 
@@ -34,11 +47,16 @@ export function createYujiFighter({
     mats.skinMat,
     mats.faceMat,
     mats.hoodieMat,
+    mats.hoodieInnerMat,
+    mats.innerShirtMat,
     mats.cuffMat,
     mats.pantsMat,
     mats.shoeMat,
-    mats.undercutMat,
-    mats.hairMat
+    mats.shoeAccentMat,
+    mats.undercutSolidMat,
+    mats.hairMat,
+    mats.beltMat,
+    mats.kneePadMat
   ].filter(Boolean);
 
   const origEmissives = flashableMats.map((m) => ({
@@ -65,6 +83,7 @@ export function createYujiFighter({
   let charVelX = 0;
   let charVelZ = 0;
   let faceGlowTarget = 0;
+  let walkPhase = 0;
 
   const _fwd = new THREE.Vector3();
   const _right = new THREE.Vector3();
@@ -82,8 +101,7 @@ export function createYujiFighter({
     wasFlashing = false;
     for (let i = 0; i < flashableMats.length; i++) {
       const m = flashableMats[i];
-      if (origEmissives[i].map) m.emissiveMap = origEmissives[i].map;
-      else m.emissiveMap = null;
+      m.emissiveMap = origEmissives[i].map || null;
       m.emissive.copy(origEmissives[i].color);
       m.emissiveIntensity = origEmissives[i].intensity;
     }
@@ -207,7 +225,6 @@ export function createYujiFighter({
       return;
     }
 
-    // Knockback slide
     if (Math.abs(charVelX) > 0.01 || Math.abs(charVelZ) > 0.01) {
       yuji.position.x += charVelX * baseDt;
       yuji.position.z += charVelZ * baseDt;
@@ -217,7 +234,6 @@ export function createYujiFighter({
       clampArena();
     }
 
-    // Hit-stop freeze frame inside fighter choreography
     const dt = hitStopLocal > 0 ? 0 : baseDt;
     if (hitStopLocal > 0) hitStopLocal = Math.max(0, hitStopLocal - baseDt);
 
@@ -238,8 +254,6 @@ export function createYujiFighter({
     faceGlowTarget = 0;
 
     if (state === 'idle') {
-      head.rotation.y = THREE.MathUtils.lerp(head.rotation.y, 0, 0.16);
-      head.rotation.z = THREE.MathUtils.lerp(head.rotation.z, 0, 0.16);
       leftLeg.position.y = THREE.MathUtils.lerp(leftLeg.position.y, 0.82, 0.18);
       rightLeg.position.y = THREE.MathUtils.lerp(rightLeg.position.y, 0.82, 0.18);
       leftLeg.position.z = THREE.MathUtils.lerp(leftLeg.position.z, 0, 0.18);
@@ -267,6 +281,7 @@ export function createYujiFighter({
       if (mLen > 0.02) {
         mx /= mLen;
         mz /= mLen;
+        const sprintBlend = input.run ? 1.0 : 0.0;
         const speed = input.run ? 6.8 : 4.8;
         yuji.position.x += mx * speed * dt;
         yuji.position.z += mz * speed * dt;
@@ -278,29 +293,77 @@ export function createYujiFighter({
         while (diff < -Math.PI) diff += Math.PI * 2;
         yuji.rotation.y += diff * Math.min(1, dt * 12.0);
 
-        const walk = Math.sin(t * (input.run ? 14.0 : 11.2));
-        leftLeg.rotation.x = walk * 0.55;
-        rightLeg.rotation.x = -walk * 0.55;
-        leftArm.rotation.set(-walk * 0.45, 0, -0.14);
-        rightArm.rotation.set(walk * 0.45, 0, 0.14);
-        torso.position.y = 0.82 + Math.abs(walk) * 0.03;
-        torso.rotation.set(0.08, walk * 0.06, 0);
+        walkPhase += dt * (4.6 + speed * 1.48);
+        const stride = Math.sin(walkPhase);
+        const liftL = Math.max(0, Math.cos(walkPhase));
+        const liftR = Math.max(0, -Math.cos(walkPhase));
+        const bob = Math.abs(Math.cos(walkPhase));
+        const hipAmp = 0.62 + sprintBlend * 0.34;
+        const hipL = stride * hipAmp;
+        const hipR = -stride * hipAmp;
+
+        leftLeg.rotation.x = -hipL;
+        rightLeg.rotation.x = -hipR;
+        lKnee.rotation.x = 0.14 + liftL * (0.72 + sprintBlend * 0.38) + Math.max(0, -stride) * (0.26 + sprintBlend * 0.22);
+        rKnee.rotation.x = 0.14 + liftR * (0.72 + sprintBlend * 0.38) + Math.max(0, stride) * (0.26 + sprintBlend * 0.22);
+        lAnkle.rotation.x = Math.max(0, -stride) * 0.28 - Math.max(0, stride) * 0.14;
+        rAnkle.rotation.x = Math.max(0, stride) * 0.28 - Math.max(0, -stride) * 0.14;
+
+        leftArm.rotation.set(hipL * (0.86 + sprintBlend * 0.24), 0, -0.18 - sprintBlend * 0.08);
+        rightArm.rotation.set(hipR * (0.86 + sprintBlend * 0.24), 0, 0.18 + sprintBlend * 0.08);
+        lElbow.rotation.x = -0.66 - sprintBlend * 0.58 - Math.max(0, -stride) * 0.32;
+        rElbow.rotation.x = -0.66 - sprintBlend * 0.58 - Math.max(0, stride) * 0.32;
+
+        const leanFwd = THREE.MathUtils.lerp(0.11, 0.28, sprintBlend);
+        torso.position.y = 0.82 - 0.04 + bob * (0.065 + sprintBlend * 0.04);
+        torso.rotation.set(leanFwd, 0, THREE.MathUtils.clamp(-diff * 0.25, -0.25, 0.25));
+        upperTorso.rotation.y = stride * (0.14 + sprintBlend * 0.12);
+        upperTorso.rotation.x = 0;
+
+        head.rotation.x = THREE.MathUtils.lerp(head.rotation.x, -leanFwd * 0.68, 0.2);
+        head.rotation.y = THREE.MathUtils.lerp(head.rotation.y, -upperTorso.rotation.y * 0.82, 0.2);
+        head.rotation.z = THREE.MathUtils.lerp(head.rotation.z, 0, 0.2);
       } else {
         const breath = Math.sin(t * 2.4);
+        const sway = Math.sin(t * 1.15);
         torso.position.y = 0.82 + breath * 0.015;
-        torso.rotation.set(0, 0, 0);
-        leftLeg.rotation.x = THREE.MathUtils.lerp(leftLeg.rotation.x, 0, 0.14);
-        rightLeg.rotation.x = THREE.MathUtils.lerp(rightLeg.rotation.x, 0, 0.14);
+        torso.rotation.set(
+          THREE.MathUtils.lerp(torso.rotation.x, 0.02, 0.14),
+          THREE.MathUtils.lerp(torso.rotation.y, 0, 0.14),
+          THREE.MathUtils.lerp(torso.rotation.z, sway * 0.018, 0.14)
+        );
+        upperTorso.rotation.y = THREE.MathUtils.lerp(upperTorso.rotation.y, sway * 0.035, 0.14);
+        upperTorso.rotation.x = THREE.MathUtils.lerp(upperTorso.rotation.x, breath * 0.02, 0.14);
+        head.rotation.y = THREE.MathUtils.lerp(head.rotation.y, -sway * 0.03, 0.14);
+        head.rotation.z = THREE.MathUtils.lerp(head.rotation.z, -sway * 0.015, 0.14);
+
+        leftLeg.rotation.x = THREE.MathUtils.lerp(leftLeg.rotation.x, -0.04, 0.14);
+        rightLeg.rotation.x = THREE.MathUtils.lerp(rightLeg.rotation.x, 0.04, 0.14);
+        lKnee.rotation.x = THREE.MathUtils.lerp(lKnee.rotation.x, 0.08, 0.14);
+        rKnee.rotation.x = THREE.MathUtils.lerp(rKnee.rotation.x, 0.08, 0.14);
+        lAnkle.rotation.x = THREE.MathUtils.lerp(lAnkle.rotation.x, -0.04, 0.14);
+        rAnkle.rotation.x = THREE.MathUtils.lerp(rAnkle.rotation.x, -0.08, 0.14);
+
         leftArm.rotation.x = THREE.MathUtils.lerp(leftArm.rotation.x, 0.04 + breath * 0.02, 0.14);
-        leftArm.rotation.z = THREE.MathUtils.lerp(leftArm.rotation.z, -0.15, 0.14);
+        leftArm.rotation.z = THREE.MathUtils.lerp(leftArm.rotation.z, -0.18, 0.14);
         leftArm.rotation.y = THREE.MathUtils.lerp(leftArm.rotation.y, 0, 0.14);
         rightArm.rotation.x = THREE.MathUtils.lerp(rightArm.rotation.x, 0.04 + breath * 0.02, 0.14);
-        rightArm.rotation.z = THREE.MathUtils.lerp(rightArm.rotation.z, 0.15, 0.14);
+        rightArm.rotation.z = THREE.MathUtils.lerp(rightArm.rotation.z, 0.18, 0.14);
         rightArm.rotation.y = THREE.MathUtils.lerp(rightArm.rotation.y, 0, 0.14);
+        lElbow.rotation.x = THREE.MathUtils.lerp(lElbow.rotation.x, -0.24 - breath * 0.03, 0.14);
+        rElbow.rotation.x = THREE.MathUtils.lerp(rElbow.rotation.x, -0.24 - breath * 0.03, 0.14);
       }
     } else if (state === 'punch') {
       timer += dt;
-      faceGlowTarget = 1.4;
+      faceGlowTarget = 1.95;
+      upperTorso.rotation.set(0, 0, 0);
+      lAnkle.rotation.x = 0.08;
+      rAnkle.rotation.x = 0.08;
+      lKnee.rotation.x = 0.24;
+      rKnee.rotation.x = 0.28;
+      lElbow.rotation.x = -0.85;
+      rElbow.rotation.x = timer < 0.16 ? -1.48 : -0.12;
+
       if (timer < 0.16) {
         const p = timer / 0.16;
         const e = p * p;
@@ -382,14 +445,9 @@ export function createYujiFighter({
             const a = Math.random() * Math.PI * 2;
             const spd = 4.5 + Math.random() * 9.5;
             vfx.spawnSpark({
-              x: ix,
-              y: 1.42,
-              z: iz,
-              vx: Math.cos(a) * spd,
-              vy: 1.8 + Math.random() * 5.2,
-              vz: Math.sin(a) * spd,
-              color: i % 3 === 0 ? 0xffffff : 0xff1838,
-              life: 0.5 + Math.random() * 0.25
+              x: ix, y: 1.42, z: iz,
+              vx: Math.cos(a) * spd, vy: 1.8 + Math.random() * 5.2, vz: Math.sin(a) * spd,
+              color: i % 3 === 0 ? 0xffffff : 0xff1838, life: 0.5 + Math.random() * 0.25
             });
           }
         }
@@ -417,7 +475,14 @@ export function createYujiFighter({
       }
     } else if (state === 'dismantle') {
       timer += dt;
-      faceGlowTarget = 1.25;
+      faceGlowTarget = 1.65;
+      upperTorso.rotation.set(0, 0, 0);
+      lKnee.rotation.x = 0.28;
+      rKnee.rotation.x = 0.32;
+      lElbow.rotation.x = -0.62;
+      rElbow.rotation.x = timer < 0.2 ? -0.45 : -0.18;
+      lAnkle.rotation.x = 0.1;
+      rAnkle.rotation.x = 0.08;
 
       const smearOn = timer >= 0.18 && timer <= 0.34;
       vfx.rightArmSmear.mesh.visible = smearOn;
@@ -530,12 +595,12 @@ export function createYujiFighter({
         rightArm.rotation.set(
           THREE.MathUtils.lerp(-0.78, 0.04, ease),
           THREE.MathUtils.lerp(1.34, 0, ease),
-          THREE.MathUtils.lerp(-0.82, 0.15, ease)
+          THREE.MathUtils.lerp(-0.82, 0.18, ease)
         );
         leftArm.rotation.set(
           THREE.MathUtils.lerp(0.84, 0.04, ease),
           THREE.MathUtils.lerp(-0.44, 0, ease),
-          THREE.MathUtils.lerp(-0.66, -0.15, ease)
+          THREE.MathUtils.lerp(-0.66, -0.18, ease)
         );
         head.rotation.y = THREE.MathUtils.lerp(-0.64, 0, ease);
       } else {
@@ -545,7 +610,15 @@ export function createYujiFighter({
       }
     } else if (state === 'cleave') {
       timer += dt;
-      faceGlowTarget = 1.6;
+      faceGlowTarget = 2.0;
+      upperTorso.rotation.set(0, 0, 0);
+      lKnee.rotation.x = timer >= 0.56 && timer < 0.62 ? 0.72 : 0.34;
+      rKnee.rotation.x = timer >= 0.56 && timer < 0.62 ? 0.54 : 0.34;
+      lElbow.rotation.x = -0.35;
+      rElbow.rotation.x = -0.35;
+      lAnkle.rotation.x = 0.08;
+      rAnkle.rotation.x = 0.08;
+
       const cx = vfx.cleaveGroup.position.x;
       const cz = vfx.cleaveGroup.position.z;
 
@@ -676,8 +749,8 @@ export function createYujiFighter({
         rightLeg.position.y = THREE.MathUtils.lerp(0.56, 0.82, ease);
         leftLeg.rotation.x = THREE.MathUtils.lerp(-0.68, 0, ease);
         rightLeg.rotation.x = THREE.MathUtils.lerp(0.64, 0, ease);
-        leftArm.rotation.set(THREE.MathUtils.lerp(0.62, 0.04, ease), THREE.MathUtils.lerp(-0.42, 0, ease), THREE.MathUtils.lerp(-1.14, -0.15, ease));
-        rightArm.rotation.set(THREE.MathUtils.lerp(0.62, 0.04, ease), THREE.MathUtils.lerp(0.42, 0, ease), THREE.MathUtils.lerp(1.14, 0.15, ease));
+        leftArm.rotation.set(THREE.MathUtils.lerp(0.62, 0.04, ease), THREE.MathUtils.lerp(-0.42, 0, ease), THREE.MathUtils.lerp(-1.14, -0.18, ease));
+        rightArm.rotation.set(THREE.MathUtils.lerp(0.62, 0.04, ease), THREE.MathUtils.lerp(0.42, 0, ease), THREE.MathUtils.lerp(1.14, 0.18, ease));
         headTilt = THREE.MathUtils.lerp(-0.38, 0, ease);
       } else {
         vfx.resetArmSmears();
@@ -687,7 +760,15 @@ export function createYujiFighter({
       }
     } else if (state === 'fuga') {
       timer += dt;
-      faceGlowTarget = 1.75;
+      faceGlowTarget = 2.15;
+      upperTorso.rotation.set(0, 0, 0);
+      lKnee.rotation.x = 0.18;
+      rKnee.rotation.x = 0.22;
+      lElbow.rotation.x = -0.16;
+      rElbow.rotation.x = timer < 0.65 ? -1.12 : -0.22;
+      lAnkle.rotation.x = 0.06;
+      rAnkle.rotation.x = 0.06;
+
       if (timer < 0.65) {
         const p = easeOutExpo(Math.min(1, timer / 0.5));
         leftArm.rotation.set(-1.55, 0.12, 0.0);
@@ -726,16 +807,11 @@ export function createYujiFighter({
           const ez = vfx.fugaBowGroup.position.z + Math.sin(a) * rad;
           const ey = vfx.fugaBowGroup.position.y + (Math.random() - 0.5) * 1.2;
           vfx.spawnSpark({
-            x: ex,
-            y: ey,
-            z: ez,
+            x: ex, y: ey, z: ez,
             vx: (vfx.fugaBowGroup.position.x - ex) * 4.8,
             vy: (vfx.fugaBowGroup.position.y - ey) * 4.8,
             vz: (vfx.fugaBowGroup.position.z - ez) * 4.8,
-            grav: 0,
-            bounce: 0,
-            color: 0xffcc44,
-            life: 0.28
+            grav: 0, bounce: 0, color: 0xffcc44, life: 0.28
           });
         }
       } else if (timer < 1.05) {
@@ -754,8 +830,7 @@ export function createYujiFighter({
             vx: (Math.random() - 0.5) * 4.0,
             vy: 1.0 + Math.random() * 2.5,
             vz: (Math.random() - 0.5) * 4.0,
-            color: 0xffbb33,
-            life: 0.32
+            color: 0xffbb33, life: 0.32
           });
         }
       } else if (timer < 2.2) {
@@ -797,14 +872,9 @@ export function createYujiFighter({
             const a = Math.random() * Math.PI * 2;
             const spd = 4.5 + Math.random() * 12.0;
             vfx.spawnSpark({
-              x: ix + Math.cos(a) * 0.6,
-              y: 0.6 + Math.random() * 2.5,
-              z: iz + Math.sin(a) * 0.6,
-              vx: Math.cos(a) * spd,
-              vy: 4.5 + Math.random() * 8.5,
-              vz: Math.sin(a) * spd,
-              color: i % 3 === 0 ? 0xfff0aa : 0xff4800,
-              life: 0.65 + Math.random() * 0.4
+              x: ix + Math.cos(a) * 0.6, y: 0.6 + Math.random() * 2.5, z: iz + Math.sin(a) * 0.6,
+              vx: Math.cos(a) * spd, vy: 4.5 + Math.random() * 8.5, vz: Math.sin(a) * spd,
+              color: i % 3 === 0 ? 0xfff0aa : 0xff4800, life: 0.65 + Math.random() * 0.4
             });
           }
 
@@ -839,13 +909,12 @@ export function createYujiFighter({
       if (crackLife <= 0) vfx.crackDecal.visible = false;
     }
 
-    // White-hot full-body hit flash
     if (hitFlash > 0) {
       wasFlashing = true;
       const f = Math.min(1, hitFlash / 0.14);
       for (let i = 0; i < flashableMats.length; i++) {
         const m = flashableMats[i];
-        if (origEmissives[i].map) m.emissiveMap = whiteFlashTex;
+        m.emissiveMap = whiteFlashTex;
         m.emissive.setHex(0xffffff);
         m.emissiveIntensity = 1.85 * f;
       }
@@ -869,6 +938,7 @@ export function createYujiFighter({
     scene.remove(fxLight);
     whiteFlashTex.dispose();
     vfx.dispose();
+    rig.disposeGeos?.();
     mats.dispose();
   };
 

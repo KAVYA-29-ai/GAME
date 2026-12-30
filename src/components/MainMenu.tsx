@@ -96,7 +96,7 @@ export default function MainMenu({
       {/* Centered monumental title + 2 primary buttons */}
       <div className="relative z-10 flex flex-col items-center justify-center h-full px-6 text-center">
         <div className="text-xs sm:text-sm font-arcade font-semibold tracking-[0.3em] text-amber-200/85 uppercase animate-card-rise">
-          3D Combat Roster · 9 Fighters · 3 Realms
+          3D Combat Roster · 10 Fighters · 3 Realms
         </div>
 
         <h1

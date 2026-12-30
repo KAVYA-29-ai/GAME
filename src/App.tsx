@@ -17,6 +17,8 @@ import MahoragaShowcase from './mahoraga/MahoragaShowcase';
 import OceanShowcase from './ocean/OceanShowcase';
 import YujiShowcase from './yuji/YujiShowcase';
 import KartikShowcase from './kartik/KartikShowcase';
+import AthravShowcase from './athrav/AthravShowcase';
+import KavyaShowcase from './kavya/KavyaShowcase';
 import {
   CameraPreset,
   initSeraphimScene,
@@ -416,9 +418,17 @@ export default function App() {
           {viewedFighter === 'krish' && <KrishShowcase key="krish" />}
           {viewedFighter === 'dwz' && <DwzShowcase key="dwz" />}
           {viewedFighter === 'ocean' && <OceanShowcase key="ocean" />}
-          {viewedFighter === 'yuji' && <YujiShowcase key="yuji" />}
+          {viewedFighter === 'yuji' && (
+            <YujiShowcase key={`yuji-${graphicsQuality}`} graphicsQuality={graphicsQuality} />
+          )}
           {viewedFighter === 'kartik' && (
             <KartikShowcase key={`kartik-${graphicsQuality}`} graphicsQuality={graphicsQuality} />
+          )}
+          {viewedFighter === 'athrav' && (
+            <AthravShowcase key={`athrav-${graphicsQuality}`} graphicsQuality={graphicsQuality} />
+          )}
+          {viewedFighter === 'kavya' && (
+            <KavyaShowcase key={`kavya-${graphicsQuality}`} graphicsQuality={graphicsQuality} />
           )}
 
           {/* Single clean Back button (top-right, clear of every showcase's top-left title) */}

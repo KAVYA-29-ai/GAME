@@ -588,7 +588,7 @@ export default function DwzShowcase() {
       <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing touch-none" />
       <div className="fixed top-4 left-4 px-4 py-2.5 rounded-xl bg-stone-950/90 border border-amber-300/35 shadow-xl">
         <div className="text-xs font-bold tracking-[0.2em] uppercase text-amber-200">
-          DWIX — Royal Crimson & Brass
+          DWIZ — Royal Crimson & Brass
         </div>
         <div className="text-[10px] text-amber-100/75 mt-0.5">
           {`${combatLabel} · ${moveState} · WASD Move · [Space] Slash · [E] Stasis · [F] Reverse · [L] Time Stop`}

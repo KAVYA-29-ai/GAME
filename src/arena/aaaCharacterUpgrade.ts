@@ -29,6 +29,10 @@ export function getFighterAaaTheme(side: FighterSide): FighterAaaTheme {
       return { rimColor: 0x22d3ee, auraColor: 0x7dd3fc, auraSize: 0.09, lightIntensity: 1.4 };
     case 'kartik':
       return { rimColor: 0xf5b942, auraColor: 0xffd86e, auraSize: 0.09, lightIntensity: 1.3 };
+    case 'athrav':
+      return { rimColor: 0xffb32c, auraColor: 0xffd56a, auraSize: 0.095, lightIntensity: 1.45 };
+    case 'kavya':
+      return { rimColor: 0xf4c542, auraColor: 0xffe484, auraSize: 0.09, lightIntensity: 1.38 };
   }
 }
 

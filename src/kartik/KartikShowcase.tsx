@@ -362,7 +362,7 @@ export default function KartikShowcase({
           {voidMode ? 'Kartik — VOID Sovereign' : 'Kartik — Maroon Sovereign'}
         </div>
         <div className="text-[10px] text-amber-100/80 mt-0.5">
-          {actionLabel} · 1200 HP · Super Human · WASD Move · Drag Orbit
+          {actionLabel} · 950 HP · Super Human · WASD Move · Drag Orbit
         </div>
       </div>
 
