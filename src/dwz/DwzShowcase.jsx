@@ -289,7 +289,7 @@ export default function DwzShowcase() {
           setTimeStopLeft(timeStopRemaining);
         }
         vfx.tsFloorClock.material.opacity = 0.85;
-        vfx.tsFloorClock.rotation.z = -((5.0 - timeStopRemaining) / 5.0) * Math.PI * 2;
+        vfx.tsFloorClock.rotation.z = -((3.0 - timeStopRemaining) / 3.0) * Math.PI * 2;
         if (timeStopRemaining === 0) {
           trauma = 0.85;
           vfx.frozenPropsGroup.visible = false;
@@ -493,8 +493,8 @@ export default function DwzShowcase() {
             if (!impactTriggered) {
               impactTriggered = true;
               trauma = 0.88;
-              timeStopRemaining = 5.0;
-              setTimeStopLeft(5.0);
+              timeStopRemaining = 3.0;
+              setTimeStopLeft(3.0);
               vfx.tsFloorClock.visible = true;
               vfx.tsFloorClock.position.set(dwz.position.x, 0.035, dwz.position.z);
               vfx.frozenPropsGroup.visible = true;
@@ -581,7 +581,7 @@ export default function DwzShowcase() {
 
   const ringRadius = 22;
   const ringCirc = 2 * Math.PI * ringRadius;
-  const ringOffset = ringCirc * (1 - timeStopLeft / 5.0);
+  const ringOffset = ringCirc * (1 - timeStopLeft / 3.0);
 
   return (
     <div className="relative w-full h-screen overflow-hidden select-none bg-[#14100d] text-amber-50">

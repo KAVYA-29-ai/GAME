@@ -297,7 +297,7 @@ const DWZ_BUTTONS: AttackButtonDef[] = [
     slot: 'timestop',
     keyHint: 'L',
     name: 'Time Stop',
-    dmgText: '5s FREEZE',
+    dmgText: '3s FREEZE',
     cooldown: 11.0,
     colorClass: 'from-slate-200 via-sky-300 to-amber-300 border-white/90 text-stone-950'
   }
@@ -1189,8 +1189,9 @@ export default function FightArena({
         !targetFrozen &&
         !victim.isBusy() &&
         (targetSlot === 'left' ? leftGuardHeld : rightGuardTimer > 0);
+      const superMove = unblockable || exactDamage >= 100;
 
-      if (!targetFrozen && !unblockable && parryWin > 0 && exactDamage < 140) {
+      if (!targetFrozen && !superMove && parryWin > 0) {
         if (targetSlot === 'left') {
           leftParryFlash = 1.0;
           leftParryWindow = 0;
@@ -1224,11 +1225,11 @@ export default function FightArena({
         return;
       }
 
-      // 5. STANDARD GUARD (blocks ONLY normal attacks by 75%; Special attacks pierce & break Guard!)
+      // 5. STANDARD GUARD (blocks only normal attacks; Super moves pierce and break Guard!)
       let finalDamage = exactDamage;
       let guarded = false;
       let guardPierced = false;
-      if (isGuarding && unblockable) {
+      if (isGuarding && superMove) {
         guardPierced = true;
         if (targetSlot === 'left') {
           leftGuardHeld = false;
@@ -1725,22 +1726,22 @@ export default function FightArena({
           onTriggerTimeStop: () => {
             if (isOver || !opponentRef) return;
             opponentRef.cancelDomain();
-            timeStopRemaining = 5.0;
+            timeStopRemaining = 3.0;
             timeStopOwner = slotId;
             timeStopUiSync = 0;
-            dwz.setTimeStopVisual(true, 5.0);
-            setTimeStopUi({ active: true, remaining: 5.0, owner: slotId });
+            dwz.setTimeStopVisual(true, 3.0);
+            setTimeStopUi({ active: true, remaining: 3.0, owner: slotId });
             addStatusPopup(
               slotId,
               'TIME STOP',
-              '5.0s FREEZE',
+              '3.0s FREEZE',
               new THREE.Vector3(dwz.root.position.x, 3.55, dwz.root.position.z),
               'time'
             );
             hitCameraShake = Math.max(hitCameraShake, 0.36);
             zoomPunch = Math.max(zoomPunch, 1.4);
             playKoBoom();
-            setBattleLog(`TIME STOP! ${opponentRef.name} frozen — ${name} can only Chrono Slash for 5.0s!`);
+            setBattleLog(`TIME STOP! ${opponentRef.name} frozen — ${name} can only Chrono Slash for 3.0s!`);
           }
         });
         dwz.setPosition(startX, 0, startYaw);
@@ -3805,7 +3806,7 @@ export default function FightArena({
                 strokeWidth="3.5"
                 strokeLinecap="round"
                 strokeDasharray={100.53}
-                strokeDashoffset={100.53 * (1 - Math.max(0, Math.min(1, timeStopUi.remaining / 5.0)))}
+                strokeDashoffset={100.53 * (1 - Math.max(0, Math.min(1, timeStopUi.remaining / 3.0)))}
               />
             </svg>
             <div className="text-left">

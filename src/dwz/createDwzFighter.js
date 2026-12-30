@@ -128,7 +128,7 @@ export function createDwzFighter({
     if (active) {
       vfx.tsFloorClock.position.set(dwz.position.x, 0.035, dwz.position.z);
       vfx.tsFloorClock.material.opacity = 0.85;
-      vfx.tsFloorClock.rotation.z = -((5.0 - remaining) / 5.0) * Math.PI * 2;
+      vfx.tsFloorClock.rotation.z = -((3.0 - remaining) / 3.0) * Math.PI * 2;
     } else if (vfx.frozenPropsGroup.visible === false) {
       vfx.tsDome.visible = false;
     }
